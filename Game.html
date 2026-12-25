@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AR BATTLE</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#07101d;color:white;font-family:Arial;text-align:center}
+video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;filter:brightness(.45)}
+body:after{content:"";position:fixed;inset:0;background:#06102055;z-index:-1}
+.container{padding:20px;max-width:600px;margin:auto}
+h1{color:#35e7ff;text-shadow:0 0 15px #00d9ff}
+.panel{background:#07101ddd;border:1px solid #ffffff35;border-radius:18px;padding:16px;margin:12px 0}
+button{border:0;padding:13px;border-radius:10px;background:#35e7ff;font-weight:bold;cursor:pointer;margin:4px}
+input{padding:12px;border-radius:10px;border:0;width:65%}
+.players{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.player{background:#14243b;padding:12px 5px;border-radius:12px}
+.hp{height:8px;background:#333;border-radius:10px;margin:8px 0}
+.hp div{height:100%;background:#49f5a5;border-radius:10px}
+#damage{font-size:38px;color:#ff5268;font-weight:bold}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<video id="camera" autoplay playsinline muted></video>
+
+<div class="container">
+<h1>⚡ AR BATTLE</h1>
+
+<div id="lobby" class="panel">
+<h2>ONLINE BATTLE</h2>
+<button onclick="camera()">AKTIFKAN KAMERA</button>
+<br><br>
+<button onclick="createRoom()">BUAT ROOM</button>
+<br><br>
+<input id="code" placeholder="Kode Room">
+<button onclick="joinRoom()">GABUNG</button>
+<p id="status">Menunggu pemain...</p>
+</div>
+
+<div id="game" class="hidden">
+<div class="panel">
+<h2>ROOM: <span id="room"></span></h2>
+<p>PEMAIN: <span id="count">1</span>/3</p>
+<p>ELIMINASI: <span id="kills">0</span></p>
+</div>
+
+<div class="players" id="players"></div>
+
+<div class="panel">
+<div id="damage"></div>
+<h2 id="result">PILIH TARGET</h2>
+<button onclick="shoot()" style="background:#ff5268;color:white;width:90%;padding:20px">
+TEMBAK LASER
+</button>
+</div>
+</div>
+</div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+let peer,conn,room,myId,isHost=false;
+let players=[],target=null,kills=0;
+
+async function camera(){
+try{
+let stream=await navigator.mediaDevices.getUserMedia({
+video:{facingMode:"environment"},audio:false
+});
+document.getElementById("camera").srcObject=stream;
+}catch(e){alert("Kamera tidak dapat diaktifkan")}
+}
+
+function createRoom(){
+isHost=true;
+peer=new Peer();
+peer.on("open",id=>{
+room=id;myId=id;
+players=[{id,name:"Pemain 1",hp:100,kills:0}];
+setupHost();
+start();
+});
+}
+
+function setupHost(){
+peer.on("connection",c=>{
+c.on("data",d=>{
+if(d.type==="join" && players.length<3){
+players.push({id:c.peer,name:"Pemain "+(players.length+1),hp:100,kills:0});
+c.send({type:"welcome",id:c.peer});
+broadcast();
+render();
+}
+if(d.type==="shoot")hit(d.target,c.peer);
+});
+c.on("close",()=>{
+players=players.filter(p=>p.id!==c.peer);
+broadcast();render();
+});
+});
+}
+
+function joinRoom(){
+room=document.getElementById("code").value.trim();
+if(!room)return alert("Masukkan kode room");
+peer=new Peer();
+peer.on("open",()=>{
+conn=peer.connect(room);
+conn.on("open",()=>conn.send({type:"join"}));
+conn.on("data",d=>{
+if(d.type==="welcome"){
+myId=d.id;start();
+}
+if(d.type==="state"){players=d.players;render()}
+if(d.type==="hit"){damage(d.amount)}
+if(d.type==="result")document.getElementById("result").textContent=d.text;
+});
+});
+}
+
+function start(){
+document.getElementById("lobby").classList.add("hidden");
+document.getElementById("game").classList.remove("hidden");
+document.getElementById("room").textContent=room.slice(-5);
+render();
+}
+
+function broadcast(){
+let msg={type:"state",players};
+peer.connections.forEach(list=>list.forEach(c=>{
+if(c.open)c.send(msg);
+}));
+}
+
+function hit(targetId,shooter){
+let t=players.find(p=>p.id===targetId);
+let s=players.find(p=>p.id===shooter);
+if(!t||!s||t.hp<=0||s.hp<=0||t.id===s.id)return;
+
+t.hp=Math.max(0,t.hp-25);
+if(t.hp===0){
+s.kills++;
+if(shooter===myId)kills++;
+let alive=players.filter(p=>p.hp>0);
+if(alive.length<=1){
+let text=alive.length?alive[0].name+" MENANG!":"SERI!";
+document.getElementById("result").textContent=text;
+}
+}
+if(isHost){
+peer.connections.forEach(list=>list.forEach(c=>{
+if(c.open)c.send({type:"hit",amount:25});
+}));
+broadcast();
+}
+render();
+}
+
+function shoot(){
+if(!target)return alert("Pilih target dulu!");
+if(isHost)hit(target,myId);
+else if(conn&&conn.open)conn.send({type:"shoot",target});
+}
+
+function damage(amount){
+document.getElementById("damage").textContent="-"+amount;
+}
+
+function render(){
+document.getElementById("count").textContent=players.length;
+document.getElementById("kills").textContent=kills;
+let box=document.getElementById("players");
+box.innerHTML="";
+players.forEach(p=>{
+let el=document.createElement("div");
+el.className="player";
+el.innerHTML=`
+<div>${p.name}</div>
+<div style="font-size:30px">🧑‍🚀</div>
+<div class="hp"><div style="width:${p.hp}%"></div></div>
+<div>${p.hp} HP</div>
+<button ${p.id===myId||p.hp<=0?"disabled":""}>PILIH</button>`;
+el.querySelector("button").onclick=()=>{
+target=p.id;
+document.getElementById("result").textContent="TARGET: "+p.name;
+};
+box.appendChild(el);
+});
+}
+</script>
+</body>
+</html>
