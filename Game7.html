@@ -1,0 +1,447 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>AR BATTLE MULTIPLAYER</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080b12;color:white;font-family:Arial;overflow:hidden}
+button,input,select{font:inherit}
+button{border:0;border-radius:9px;padding:13px;background:#d5263c;color:white;font-weight:bold}
+input,select{width:100%;padding:13px;background:#202936;color:white;border:1px solid #455365;border-radius:8px;margin:5px 0}
+#lobby{position:fixed;inset:0;overflow:auto;background:radial-gradient(circle,#253344,#07090e);display:flex;justify-content:center;align-items:center;padding:15px;z-index:10}
+.menu{width:100%;max-width:430px;background:#111923;border:1px solid #425469;border-radius:17px;padding:20px}
+h1{text-align:center;letter-spacing:5px;margin:5px}
+h1 span{color:#ff4056}
+.sub{text-align:center;color:#9aaaba;font-size:10px;letter-spacing:2px;margin-bottom:20px}
+.section{border-top:1px solid #354253;padding-top:13px;margin-top:13px}
+.section h3{font-size:12px;letter-spacing:2px}
+.flex{display:flex;gap:8px}
+.flex>*{flex:1;min-width:0}
+.secondary{background:#354354}
+#code{font-size:32px;letter-spacing:9px;text-align:center;color:#ff5266;font-weight:bold;padding:10px}
+#players{display:grid;gap:7px}
+.person{background:#202a36;border-radius:8px;padding:11px;display:flex;justify-content:space-between;font-size:12px}
+.good{color:#37e9a0}
+.bad{color:#ff6676}
+#message{text-align:center;color:#9eacba;font-size:11px;margin-top:12px}
+#arena{display:none;position:fixed;inset:0;background:#05070b;overflow:hidden}
+#camera{position:absolute;width:100%;height:100%;object-fit:cover}
+#dark{position:absolute;inset:0;background:linear-gradient(#0008,transparent 35%,transparent 65%,#000a);pointer-events:none}
+#top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;font-size:11px;text-shadow:0 2px 5px black}
+#top span{background:#101923b9;padding:8px;border-radius:7px}
+#enemyHUD{position:absolute;top:53px;left:10px;right:10px;display:flex;gap:7px;overflow-x:auto;padding-bottom:8px}
+.enemy{position:relative;flex:1;min-width:105px;max-width:155px;background:#101923df;border:1px solid #718091;border-radius:9px;padding:8px;color:white;text-align:left}
+.enemy.selected{border:2px solid #ff4358;background:#49202c}
+.enemyName{font-size:10px;font-weight:bold;white-space:nowrap;overflow:hidden}
+.hpText{font-size:12px;font-weight:bold;margin:6px 0}
+.hpBar{height:7px;background:#40434b;border-radius:10px;overflow:hidden}
+.hpFill{height:100%;background:#21d28b;transition:width .25s,background .25s}
+.enemyDead{opacity:.45}
+.damage{position:absolute;right:7px;top:22px;color:#ff4057;font-size:21px;font-weight:1000;text-shadow:0 2px 5px black;animation:damage .8s ease-out forwards;pointer-events:none;z-index:5}
+@keyframes damage{0%{opacity:1;transform:translateY(0) scale(.7)}30%{opacity:1;transform:translateY(-17px) scale(1.2)}100%{opacity:0;transform:translateY(-42px) scale(1)}}
+#cross{position:absolute;left:50%;top:49%;transform:translate(-50%,-50%);width:24px;height:24px}
+#cross:before,#cross:after{content:"";position:absolute;background:white;box-shadow:0 0 5px cyan}
+#cross:before{width:2px;height:24px;left:11px}
+#cross:after{width:24px;height:2px;top:11px}
+#weaponScene{position:absolute;right:-20px;bottom:-15px;width:330px;height:330px;perspective:800px;transform:rotate(-7deg);transform-origin:bottom right;pointer-events:none}
+#weapon{position:absolute;right:55px;bottom:100px;width:235px;height:95px;transform:rotateY(-17deg) rotateX(8deg);transform-style:preserve-3d}
+.bodyGun{position:absolute;left:25px;top:23px;width:190px;height:47px;background:linear-gradient(#71818f,#1a2938 45%,#080d15);border:2px solid #81909c;border-radius:9px;box-shadow:inset 0 5px 5px #ffffff33,0 10px 15px #000}
+.bodyGun:after{content:"";position:absolute;right:10px;top:8px;width:35px;height:7px;background:#00c8ff;box-shadow:0 0 12px #00bfff}
+.barrel{position:absolute;left:0;top:34px;width:72px;height:27px;background:linear-gradient(#8393a0,#18232d 45%,#080d13);border:2px solid #647582;border-radius:5px 0 0 5px}
+.barrel:after{content:"";position:absolute;left:-8px;top:3px;width:12px;height:17px;background:#080b10;border:2px solid #a4b4bf}
+.scope{position:absolute;left:90px;top:0;width:40px;height:25px;background:linear-gradient(#8294a2,#17212b);border:2px solid #647582;border-radius:5px}
+.grip{position:absolute;right:60px;top:60px;width:39px;height:78px;background:linear-gradient(90deg,#101820,#394754,#111923);border:2px solid #627381;border-radius:4px 4px 12px 12px;transform:rotate(15deg)}
+#hand{position:absolute;right:0;bottom:0;width:160px;height:120px;transform:rotate(-9deg)}
+.arm{position:absolute;right:-15px;bottom:-15px;width:110px;height:110px;background:linear-gradient(120deg,#34465b,#111c2a);border-radius:45% 30% 0 0;transform:rotate(-15deg);border:2px solid #718194}
+.glove{position:absolute;left:5px;top:20px;width:110px;height:68px;background:linear-gradient(145deg,#596b7b,#1b2938 60%,#0a111a);border:2px solid #8594a2;border-radius:35px 25px 24px 20px;transform:rotate(-20deg)}
+.finger{position:absolute;height:17px;background:linear-gradient(#748695,#253544);border:1px solid #9aa8b3;border-radius:12px}
+.f1{width:65px;left:38px;top:18px}
+.f2{width:62px;left:33px;top:36px}
+.f3{width:55px;left:20px;top:51px}
+#flash{position:absolute;right:240px;bottom:220px;width:65px;height:65px;background:radial-gradient(circle,#fff,#fff7a0 15%,#ff9b20 40%,transparent 72%);opacity:0}
+#controls{position:absolute;bottom:23px;left:13px;right:13px;display:flex;align-items:flex-end;justify-content:space-between}
+#shoot{width:90px;height:90px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff6671,#b50019);border:4px solid #ff9da6;box-shadow:0 0 22px #ff173c77;font-size:12px}
+#reload{background:#182838;border:1px solid #6b8298;padding:13px}
+#exit{background:#222a36;border:1px solid #687582}
+#ammo{text-align:center;font-size:17px;font-weight:bold;margin-bottom:8px;text-shadow:0 2px 5px black}
+#notice{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);font-size:17px;font-weight:bold;text-shadow:0 2px 6px black;text-align:center;pointer-events:none}
+#weaponScene.fire{animation:kick .2s}
+#weaponScene.fire #flash{animation:blink .2s}
+@keyframes kick{0%{transform:translate(0,0) rotate(-7deg)}35%{transform:translate(-12px,18px) rotate(-3deg)}100%{transform:translate(0,0) rotate(-7deg)}}
+@keyframes blink{0%{opacity:0;transform:scale(.3)}30%{opacity:1;transform:scale(1.3)}100%{opacity:0}}
+@media(max-height:500px){#weaponScene{transform:scale(.7) rotate(-7deg);right:-20px;bottom:-60px}#controls{bottom:8px}#shoot{width:72px;height:72px}}
+</style>
+</head>
+<body>
+
+<div id="lobby">
+<div class="menu">
+<h1>AR <span>BATTLE</span></h1>
+<div class="sub">MULTIPLAYER FPS ARENA</div>
+
+<div class="section">
+<h3>01 / CREATE ROOM</h3>
+<select id="maxPlayers">
+<option value="2">2 PLAYERS</option>
+<option value="3">3 PLAYERS</option>
+<option value="4" selected>4 PLAYERS</option>
+</select>
+<button style="width:100%" onclick="createRoom()">CREATE ROOM</button>
+<div id="code">----</div>
+</div>
+
+<div class="section">
+<h3>02 / JOIN ROOM</h3>
+<input id="joinCode" maxlength="4" inputmode="numeric" placeholder="Kode room 4 digit">
+<button style="width:100%" onclick="joinRoom()">JOIN ROOM</button>
+</div>
+
+<div class="section">
+<h3>03 / PLAYERS</h3>
+<div id="players"></div>
+<div id="message">Buat room atau masukkan kode teman.</div>
+</div>
+
+<div class="section">
+<button id="ready" style="width:100%;background:#16895d" onclick="toggleReady()" disabled>READY</button>
+<button id="start" style="width:100%;margin-top:8px" onclick="startMatch()" disabled>START MATCH</button>
+</div>
+<p class="sub">MAX 4 PLAYERS • ONLINE</p>
+</div>
+</div>
+
+<div id="arena">
+<video id="camera" autoplay muted playsinline></video>
+<div id="dark"></div>
+<div id="top"><span>AR BATTLE</span><span id="myName">PLAYER</span></div>
+<div id="enemyHUD"></div>
+<div id="cross"></div>
+<div id="notice"></div>
+
+<div id="weaponScene">
+<div id="weapon">
+<div class="scope"></div><div class="barrel"></div>
+<div class="bodyGun"></div><div class="grip"></div>
+</div>
+<div id="hand">
+<div class="arm"></div>
+<div class="glove">
+<div class="finger f1"></div>
+<div class="finger f2"></div>
+<div class="finger f3"></div>
+</div>
+</div>
+<div id="flash"></div>
+</div>
+
+<div id="controls">
+<button id="exit" onclick="leaveGame()">EXIT</button>
+<div>
+<div id="ammo">30 / 30</div>
+<button id="reload" onclick="reloadGun()">↻ RELOAD</button>
+</div>
+<button id="shoot" onclick="shoot()">TEMBAK</button>
+</div>
+</div>
+
+<script>
+let peer=null,host=false,roomCode="";
+let connections=[];
+let players=[];
+let myId="",myName="";
+let myReady=false,started=false,max=4;
+let stream=null,ammo=30,reloading=false;
+let selectedTarget=null,lastShot=0;
+let hitTimers={};
+
+const $=id=>document.getElementById(id);
+
+function say(t){$("message").textContent=t}
+
+function makeId(){return String(Math.floor(1000+Math.random()*9000))}
+function getPlayer(id){return players.find(p=>p.id===id)}
+
+function sendToHost(data){
+ if(host){handleHostMessage("host",data);return}
+ connections.forEach(c=>{if(c.open)c.send(data)});
+}
+
+function broadcast(data){
+ connections=connections.filter(c=>c.open);
+ connections.forEach(c=>c.send(data));
+}
+
+function broadcastState(){
+ broadcast({type:"state",players:players,started:started});
+ drawPlayers();
+ if(started)drawEnemies();
+}
+
+function drawPlayers(){
+ $("players").innerHTML="";
+ players.forEach(p=>{
+  let d=document.createElement("div");
+  d.className="person";
+  d.innerHTML="<span>"+p.name+"</span><span class='"+(p.ready?"good":"bad")+"'>"+(p.eliminated?"ELIMINATED":p.ready?"READY":"WAITING")+"</span>";
+  $("players").appendChild(d);
+ });
+ $("ready").disabled=!peer||started;
+ $("start").disabled=!host||started||players.length<2||!players.every(p=>p.ready);
+}
+
+function createRoom(){
+ if(peer)return;
+ roomCode=makeId();
+ max=Number($("maxPlayers").value);
+ host=true;
+ myId="host";
+ myName="PLAYER 1";
+ players=[{id:"host",name:myName,hp:100,ready:false,eliminated:false}];
+ $("code").textContent=roomCode;
+ say("Menghubungkan server...");
+ peer=new Peer("arb-"+roomCode);
+ peer.on("open",()=>{
+  say("ROOM AKTIF! Bagikan kode "+roomCode);
+  drawPlayers();
+ });
+ peer.on("connection",conn=>{
+  conn.on("data",data=>handleHostMessage(conn.peer,data));
+  conn.on("close",()=>{
+   players=players.filter(p=>p.id!==conn.peer);
+   connections=connections.filter(c=>c!==conn);
+   broadcastState();
+  });
+  conn.on("open",()=>{});
+  connections.push(conn);
+ });
+ peer.on("error",e=>say("Koneksi gagal: "+e.type+". Buat room baru."));
+}
+
+function joinRoom(){
+ if(peer)return;
+ roomCode=$("joinCode").value.trim();
+ if(!/^\d{4}$/.test(roomCode)){alert("Kode harus 4 digit");return}
+ host=false;
+ say("Mencari room...");
+ peer=new Peer();
+ peer.on("open",()=>{
+  let conn=peer.connect("arb-"+roomCode,{reliable:true});
+  connections=[conn];
+  conn.on("open",()=>conn.send({type:"join"}));
+  conn.on("data",data=>{
+   if(data.type==="welcome"){
+    myId=peer.id;
+    myName=data.name;
+    players=data.players;
+    max=data.max;
+    $("code").textContent=roomCode;
+    say("Berhasil masuk room!");
+    drawPlayers();
+   }
+   if(data.type==="state"){
+    players=data.players;
+    started=data.started;
+    drawPlayers();
+    if(started&&!$("arena").style.display.includes("block"))beginGame();
+    if(started)drawEnemies();
+   }
+   if(data.type==="hit"){
+    showDamage(data.target,data.damage);
+   }
+   if(data.type==="reject"){
+    say(data.message);
+   }
+  });
+  conn.on("close",()=>say("Koneksi room terputus."));
+ });
+ peer.on("error",e=>say("Room tidak ditemukan atau koneksi gagal."));
+}
+
+function handleHostMessage(sender,data){
+ if(data.type==="join"){
+  if(started||players.length>=max){
+   let c=connections.find(x=>x.peer===sender);
+   if(c)c.send({type:"reject",message:"Room penuh atau pertandingan sudah dimulai."});
+   return;
+  }
+  if(getPlayer(sender))return;
+  let index=players.length+1;
+  let name="PLAYER "+index;
+  players.push({id:sender,name:name,hp:100,ready:false,eliminated:false});
+  let conn=connections.find(x=>x.peer===sender);
+  if(conn)conn.send({type:"welcome",name:name,max:max,players:players});
+  broadcastState();
+ }
+ if(data.type==="ready"){
+  let p=getPlayer(sender);
+  if(p&&!started)p.ready=!!data.value;
+  broadcastState();
+ }
+ if(data.type==="shoot"){
+  handleShot(sender,data.target);
+ }
+}
+
+function toggleReady(){
+ if(!peer||started)return;
+ myReady=!myReady;
+ $("ready").textContent=myReady?"CANCEL READY":"READY";
+ $("ready").style.background=myReady?"#bd283e":"#16895d";
+ if(host){
+  let p=getPlayer("host");
+  p.ready=myReady;
+  broadcastState();
+ }else sendToHost({type:"ready",value:myReady});
+}
+
+function startMatch(){
+ if(!host||started||players.length<2||!players.every(p=>p.ready))return;
+ started=true;
+ players.forEach(p=>{p.hp=100;p.eliminated=false});
+ broadcastState();
+ beginGame();
+}
+
+async function beginGame(){
+ if($("arena").style.display==="block")return;
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({
+   video:{facingMode:{ideal:"environment"}},audio:false
+  });
+  $("camera").srcObject=stream;
+  $("myName").textContent=myName;
+  $("lobby").style.display="none";
+  $("arena").style.display="block";
+  drawEnemies();
+  if(document.documentElement.requestFullscreen)
+   document.documentElement.requestFullscreen().catch(()=>{});
+ }catch(e){
+  alert("Izinkan akses kamera untuk bermain.");
+ }
+}
+
+function drawEnemies(){
+ if(!started)return;
+ let box=$("enemyHUD");
+ box.innerHTML="";
+ let enemies=players.filter(p=>p.id!==myId);
+ if(!enemies.length){
+  box.innerHTML="<div class='enemy'>MENUNGGU LAWAN</div>";
+  return;
+ }
+ enemies.forEach(p=>{
+  let d=document.createElement("button");
+  d.className="enemy"+(selectedTarget===p.id?" selected":"")+(p.hp<=0?" enemyDead":"");
+  d.disabled=p.hp<=0;
+  d.onclick=()=>{
+   selectedTarget=p.id;
+   drawEnemies();
+  };
+  let color=p.hp>50?"#20d28b":p.hp>25?"#e5a52c":"#ef4055";
+  d.innerHTML=`
+   <div class="enemyName">${p.name}</div>
+   <div class="hpText">${p.hp} / 100 HP</div>
+   <div class="hpBar"><div class="hpFill" style="width:${p.hp}%;background:${color}"></div></div>
+   <div style="font-size:9px;margin-top:5px">${p.hp<=0?"KALAH":selectedTarget===p.id?"TARGET DIPILIH":"PILIH TARGET"}</div>
+  `;
+  box.appendChild(d);
+ });
+ if(!getPlayer(selectedTarget)||getPlayer(selectedTarget).hp<=0){
+  selectedTarget=enemies.find(p=>p.hp>0)?.id||null;
+  if(selectedTarget)drawEnemiesAgain(box);
+ }
+}
+
+function drawEnemiesAgain(box){
+ // Target selection is retained after state updates.
+ let buttons=box.querySelectorAll(".enemy");
+ buttons.forEach((b,i)=>{
+  let enemy=players.filter(p=>p.id!==myId)[i];
+  if(enemy&&enemy.id===selectedTarget)b.classList.add("selected");
+ });
+}
+
+function shoot(){
+ if(!started||reloading)return;
+ if(ammo<=0){showNotice("PELURU HABIS!");return}
+ if(!selectedTarget){showNotice("PILIH MUSUH!");return}
+ let target=getPlayer(selectedTarget);
+ if(!target||target.hp<=0){showNotice("TARGET TIDAK TERSEDIA");return}
+ let now=Date.now();
+ if(now-lastShot<450)return;
+ lastShot=now;
+ ammo--;
+ $("ammo").textContent=ammo+" / 30";
+ $("weaponScene").classList.remove("fire");
+ void $("weaponScene").offsetWidth;
+ $("weaponScene").classList.add("fire");
+ if(navigator.vibrate)navigator.vibrate(35);
+ setTimeout(()=>$("weaponScene").classList.remove("fire"),250);
+ sendToHost({type:"shoot",target:selectedTarget});
+}
+
+function handleShot(shooterId,targetId){
+ if(!host||!started)return;
+ let shooter=getPlayer(shooterId);
+ let target=getPlayer(targetId);
+ if(!shooter||!target||shooter.hp<=0||target.hp<=0||shooterId===targetId)return;
+ target.hp=Math.max(0,target.hp-25);
+ if(target.hp===0)target.eliminated=true;
+ broadcastState();
+ broadcast({type:"hit",target:targetId,damage:25});
+ if(targetId==="host")showDamage("host",25);
+}
+
+function showDamage(targetId,damage){
+ if(targetId!==myId)return;
+ let n=document.createElement("div");
+ n.className="damage";
+ n.textContent="-"+damage;
+ $("enemyHUD").appendChild(n);
+ setTimeout(()=>n.remove(),850);
+ showNotice("KENA TEMBAK! -"+damage);
+}
+
+function showNotice(text){
+ $("notice").textContent=text;
+ setTimeout(()=>{$("notice").textContent=""},900);
+}
+
+function reloadGun(){
+ if(reloading||ammo===30||!started)return;
+ reloading=true;
+ $("ammo").textContent="RELOADING...";
+ setTimeout(()=>{
+  ammo=30;reloading=false;
+  $("ammo").textContent="30 / 30";
+ },1500);
+}
+
+function leaveGame(){
+ if(stream)stream.getTracks().forEach(t=>t.stop());
+ stream=null;
+ if(peer)peer.destroy();
+ peer=null;connections=[];players=[];
+ host=false;started=false;myReady=false;
+ myId="";myName="";selectedTarget=null;
+ ammo=30;reloading=false;
+ $("camera").srcObject=null;
+ $("arena").style.display="none";
+ $("lobby").style.display="flex";
+ $("code").textContent="----";
+ $("players").innerHTML="";
+ $("ready").disabled=true;
+ $("start").disabled=true;
+ $("ready").textContent="READY";
+ $("ready").style.background="#16895d";
+ $("ammo").textContent="30 / 30";
+ say("Buat room atau masukkan kode teman.");
+ if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+}
+</script>
+</body>
+</html>
