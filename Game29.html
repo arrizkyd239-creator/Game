@@ -1,0 +1,567 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#07111c">
+<title>REALITY TAG FPS</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#07111c;color:white;font-family:Arial,sans-serif}
+button,input,select{font:inherit}
+button{border:0;cursor:pointer;font-weight:bold}
+.page{display:none;min-height:100vh;padding:20px}
+.page.active{display:flex;flex-direction:column}
+.center{justify-content:center;align-items:center;text-align:center}
+.logo{font-size:34px;font-weight:1000;letter-spacing:4px;color:#55eaff}
+.sub,.small{color:#91a8ba}
+.sub{margin:10px 0 25px}
+.panel{width:100%;max-width:440px;background:#101f30;border:1px solid #29445c;border-radius:20px;padding:20px;margin:10px auto}
+input,select{width:100%;padding:15px;border-radius:12px;background:#071522;border:1px solid #34516a;color:white;margin:8px 0}
+.btn{width:100%;padding:15px;border-radius:12px;margin:7px 0;background:#55eaff;color:#06121c}
+.secondary{background:#1c3850;color:white;border:1px solid #345b78}
+.red{background:#ff526b;color:white}
+.btn:disabled{opacity:.35}
+.small{font-size:12px}
+.status{color:#55eaff;font-size:13px;min-height:20px;margin:10px;overflow-wrap:anywhere}
+.room-code{font-size:42px;letter-spacing:8px;color:#55eaff;font-weight:900;margin:12px}
+#qr{background:white;padding:10px;border-radius:12px;display:inline-block;margin:10px}
+.players{display:grid;gap:9px;margin:15px 0}
+.player{background:#0a1927;border:1px solid #28465f;border-radius:12px;padding:13px;display:flex;justify-content:space-between;gap:8px}
+.ready{color:#54f2a1}.notready{color:#ffbd59}
+#game{padding:0;overflow:hidden;background:#000;position:relative;min-height:100vh}
+#camera{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.overlay{position:absolute;inset:0;background:linear-gradient(#06111c88,transparent 25%,transparent 70%,#06111ccc);pointer-events:none}
+.hud{position:absolute;inset:0;padding:16px;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+.hud button,.hud .pill,.hud .hpbox,.hud .gamebottom,.hud #targetStatus,.hud select{pointer-events:auto}
+.topbar{display:flex;justify-content:space-between;gap:10px}
+.pill{background:#102c40dd;border:1px solid #2b5873;padding:9px 12px;border-radius:30px;font-size:12px}
+.hpbox{background:#071522dd;border:1px solid #ffffff30;padding:12px;border-radius:14px;width:170px}
+.hpbar{height:9px;background:#49232e;border-radius:20px;margin-top:8px;overflow:hidden}
+.hpfill{height:100%;background:#50f0a0;width:100%;transition:.3s}
+.gamebottom{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.fire{height:76px;width:76px;border-radius:50%;background:#55eaff;color:#07111c;font-size:15px;flex-shrink:0}
+.fire:disabled{opacity:.35}
+#aim{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:42px;height:42px;pointer-events:none;z-index:3}
+#aim:before,#aim:after{content:"";position:absolute;background:#55eaff;box-shadow:0 0 7px #00d9ff}
+#aim:before{width:2px;height:42px;left:20px}
+#aim:after{height:2px;width:42px;top:20px}
+.aim-dot{position:absolute;width:6px;height:6px;left:18px;top:18px;border-radius:50%;background:white;border:1px solid #55eaff}
+#targetStatus{padding:10px 13px;border-radius:12px;background:#071522dd;border:1px solid #ffffff33;font-size:13px;display:inline-block}
+#cameraPrompt,#result{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#06111cf2;padding:25px;text-align:center;z-index:5}
+#result{display:none;z-index:8}
+#result h1{font-size:40px;color:#55eaff}
+</style>
+</head>
+<body>
+
+<section id="home" class="page active center">
+ <div class="logo">REALITY TAG</div>
+ <div class="sub">FPS MULTIPLAYER ARENA</div>
+ <div class="panel">
+  <input id="playerName" maxlength="14" placeholder="Nama pemain">
+  <button class="btn" id="createBtn" onclick="createRoom()">BUAT ROOM</button>
+  <input id="joinCode" maxlength="4" inputmode="numeric" placeholder="Kode room">
+  <button class="btn secondary" id="joinBtn" onclick="joinRoom()">GABUNG ROOM</button>
+  <div id="status" class="status">Menghubungkan ke server...</div>
+ </div>
+ <div class="small">Maksimal 4 pemain</div>
+</section>
+
+<section id="lobby" class="page center">
+ <div class="logo">ROOM LOBBY</div>
+ <div class="panel">
+  <div class="small">KODE ROOM</div>
+  <div class="room-code" id="roomCode">----</div>
+  <div id="qr"></div>
+  <div class="small">Bagikan kode kepada teman</div>
+  <div class="players" id="players"></div>
+  <div id="lobbyInfo" class="status">Menunggu pemain...</div>
+  <button class="btn secondary" id="readyBtn" onclick="toggleReady()">SIAP</button>
+  <button class="btn" id="startBtn" onclick="startGame()">MULAI PERTANDINGAN</button>
+  <button class="btn red" onclick="leaveRoom()">KELUAR ROOM</button>
+ </div>
+</section>
+
+<section id="game" class="page">
+ <video id="camera" autoplay playsinline muted></video>
+ <div class="overlay"></div>
+ <div id="aim"><div class="aim-dot"></div></div>
+ <div class="hud">
+  <div class="topbar">
+   <div class="pill">REALITY TAG FPS</div>
+   <div class="pill" id="gameRoom">ROOM ----</div>
+  </div>
+  <div>
+   <div class="hpbox">
+    <div id="myHpText">HP 100</div>
+    <div class="hpbar"><div class="hpfill" id="myHpFill"></div></div>
+    <div class="small" id="myGameName"></div>
+   </div>
+  </div>
+  <div>
+   <div id="targetStatus">CARI HANDPHONE...</div>
+   <select id="targetPlayerSelect">
+    <option value="">PILIH PEMAIN UNTUK DAMAGE</option>
+   </select>
+   <div class="gamebottom">
+    <button class="fire" id="fireBtn" onclick="tagTarget()" disabled>TAG!</button>
+   </div>
+   <button class="btn secondary" onclick="backToLobby()">KEMBALI KE LOBBY</button>
+  </div>
+ </div>
+ <div id="cameraPrompt">
+  <div>
+   <div class="logo">ARENA SIAP</div>
+   <p>Aktifkan kamera untuk mendeteksi handphone.</p>
+   <button class="btn" onclick="enableCamera()">AKTIFKAN KAMERA</button>
+   <button class="btn secondary" onclick="closeCameraPrompt()">LANJUT TANPA KAMERA</button>
+  </div>
+ </div>
+ <div id="result">
+  <div>
+   <h1 id="resultTitle">MENANG!</h1>
+   <p id="resultText"></p>
+   <button class="btn" onclick="backToLobby()">KEMBALI KE LOBBY</button>
+  </div>
+ </div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import {getAuth,signInAnonymously} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import {getDatabase,ref,get,runTransaction,onValue,onDisconnect} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+
+const firebaseConfig={
+ apiKey:"AIzaSyCP7byHQRHz4epI9pcI5YGbtQ7RvUmCAH0",
+ authDomain:"game-7cfbe.firebaseapp.com",
+ databaseURL:"https://game-7cfbe-default-rtdb.firebaseio.com",
+ projectId:"game-7cfbe",
+ storageBucket:"game-7cfbe.firebasestorage.app",
+ messagingSenderId:"833757116817",
+ appId:"1:833757116817:web:4035e9cad2b86f0a904230",
+ measurementId:"G-75NPKLZGZ4"
+};
+
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app),db=getDatabase(app);
+let uid=null,room=null,host=false,ready=false;
+let unsubscribe=null,roomData=null,cameraStream=null;
+let previousRunning=false,busy=false,tagBusy=false;
+let detectedTarget=null,scanActive=false,lastScan=0,model=null;
+let scanBusy=false,hitboxTarget=null,hitboxLastSeen=0;
+const HITBOX_MAX_AGE=500;
+
+const $=id=>document.getElementById(id);
+const roomPath=c=>ref(db,"rooms/"+c);
+const playerPath=(c,id)=>ref(db,"rooms/"+c+"/players/"+id);
+const nameValue=()=>$("playerName").value.trim().slice(0,14)||"Pemain";
+
+function status(t){$("status").textContent=t}
+function page(id){
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ $(id).classList.add("active");
+}
+function detachRoom(){if(unsubscribe){unsubscribe();unsubscribe=null}}
+
+function beep(freq=650){
+ try{
+  const c=new AudioContext(),o=c.createOscillator(),g=c.createGain();
+  o.frequency.value=freq;g.gain.value=.08;o.connect(g);g.connect(c.destination);
+  o.start();o.stop(c.currentTime+.12);o.onended=()=>c.close();
+ }catch(e){}
+}
+
+function stopCamera(){
+ scanActive=false;
+ if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null}
+ $("camera").srcObject=null;
+ detectedTarget=null;hitboxTarget=null;hitboxLastSeen=0;
+ updateTargetStatus();
+}
+
+async function init(){
+ try{
+  const credential=await signInAnonymously(auth);
+  uid=credential.user.uid;
+  status("Terhubung. Siap bermain!");
+  const code=new URLSearchParams(location.search).get("room");
+  if(code&&/^\d{4}$/.test(code))$("joinCode").value=code;
+ }catch(e){status("Firebase: "+e.code+" — "+e.message)}
+}
+init();
+
+function setBusy(v){$("createBtn").disabled=v;$("joinBtn").disabled=v}
+
+window.createRoom=async()=>{
+ if(busy)return;
+ if(!uid){status("Tunggu koneksi Firebase...");return}
+ setBusy(true);status("Membuat room...");
+ try{
+  let success=false,code="";
+  for(let i=0;i<20;i++){
+   code=String(Math.floor(1000+Math.random()*9000));
+   const newRoom={host:uid,gameRunning:false,winner:null,loser:null,players:{
+    [uid]:{id:uid,name:nameValue(),ready:false,hp:100,joinedAt:Date.now(),lastTagAt:0}
+   }};
+   const result=await runTransaction(roomPath(code),current=>current===null?newRoom:undefined,{applyLocally:false});
+   if(result.committed){success=true;break}
+  }
+  if(!success){status("Gagal membuat room.");return}
+  detachRoom();stopCamera();room=code;host=true;ready=false;previousRunning=false;
+  $("roomCode").textContent=code;$("gameRoom").textContent="ROOM "+code;
+  makeQR();page("lobby");
+  await onDisconnect(playerPath(room,uid)).remove();listenRoom();
+ }catch(e){status("Gagal membuat room: "+e.message)}
+ finally{setBusy(false)}
+};
+
+window.joinRoom=async()=>{
+ if(busy)return;
+ if(!uid){status("Firebase belum siap.");return}
+ const code=$("joinCode").value.replace(/\D/g,"").trim();
+ if(!/^\d{4}$/.test(code)){status("Masukkan kode room 4 angka.");return}
+ setBusy(true);status("Mengecek room...");
+ try{
+  const r=roomPath(code),check=await get(r);
+  if(!check.exists()){status("ROOM TIDAK DITEMUKAN");return}
+  const initialData=check.val();
+  if(initialData.gameRunning){status("Pertandingan sudah dimulai.");return}
+  if(!initialData.host){status("Host tidak ditemukan.");return}
+  let reason="TRANSAKSI DIBATALKAN",usedInitialData=false;
+  const result=await runTransaction(r,current=>{
+   if(current===null){
+    if(!usedInitialData){usedInitialData=true;current=JSON.parse(JSON.stringify(initialData))}
+    else{reason="ROOM SUDAH TIDAK ADA";return}
+   }
+   if(current.gameRunning){reason="GAME SUDAH DIMULAI";return}
+   if(!current.host){reason="HOST TIDAK VALID";return}
+   const players={...(current.players||{})};
+   if(!players[uid]){
+    if(Object.keys(players).length>=4){reason="ROOM PENUH";return}
+    players[uid]={id:uid,name:nameValue(),ready:false,hp:100,joinedAt:Date.now(),lastTagAt:0};
+   }else players[uid]={...players[uid],name:nameValue(),id:uid};
+   current.players=players;reason="";return current;
+  },{applyLocally:false});
+  if(!result.committed){status("Tidak bisa bergabung: "+reason);return}
+  const data=result.snapshot.val();
+  if(!data?.players?.[uid]){status("Data pemain tidak ditemukan.");return}
+  detachRoom();stopCamera();room=code;host=data.host===uid;ready=!!data.players[uid].ready;previousRunning=false;
+  $("roomCode").textContent=code;$("gameRoom").textContent="ROOM "+code;
+  makeQR();page("lobby");
+  await onDisconnect(playerPath(room,uid)).remove();listenRoom();
+ }catch(e){status("ERROR "+(e.code||"UNKNOWN")+": "+e.message)}
+ finally{setBusy(false)}
+};
+
+function makeQR(){
+ $("qr").innerHTML="";
+ if(window.QRCode)new QRCode($("qr"),{text:location.origin+location.pathname+"?room="+room,width:140,height:140});
+}
+
+async function repairHost(){
+ if(!room)return;
+ try{
+  await runTransaction(roomPath(room),current=>{
+   if(!current)return;
+   const players={...(current.players||{})},ids=Object.keys(players);
+   if(!ids.length)return null;
+   if(current.host&&players[current.host])return;
+   ids.sort((a,b)=>(players[a].joinedAt||0)-(players[b].joinedAt||0));
+   current.host=ids[0];current.players=players;return current;
+  },{applyLocally:false});
+ }catch(e){console.warn(e)}
+}
+
+function listenRoom(){
+ if(!room)return;
+ const listeningRoom=room;
+ unsubscribe=onValue(roomPath(listeningRoom),snap=>{
+  if(room!==listeningRoom)return;
+  if(!snap.exists()){
+   detachRoom();stopCamera();room=null;roomData=null;page("home");status("Room sudah ditutup.");return;
+  }
+  roomData=snap.val();
+  if(!roomData.players){repairHost();return}
+  if(!roomData.players[roomData.host])repairHost();
+  host=roomData.host===uid;ready=!!roomData.players?.[uid]?.ready;
+  if(!roomData.players[uid]){
+   detachRoom();stopCamera();room=null;roomData=null;page("home");status("Akun tidak tercatat di room.");return;
+  }
+  renderLobby();updateTargetPlayers();
+  if(roomData.gameRunning){
+   if(!previousRunning){previousRunning=true;showMatch()}
+   else{updateHP();updateTargetStatus()}
+  }else{
+   if(previousRunning&&roomData.winner)showResult(roomData);
+   previousRunning=false;
+  }
+ },error=>{$("lobbyInfo").textContent="Gagal membaca room: "+error.message});
+}
+
+function renderLobby(){
+ $("players").innerHTML="";
+ Object.values(roomData.players||{}).forEach(p=>{
+  const d=document.createElement("div");d.className="player";
+  const l=document.createElement("span");l.textContent=p.name+(p.id===roomData.host?" ★":"");
+  const r=document.createElement("span");r.className=p.ready?"ready":"notready";r.textContent=p.ready?"SIAP":"BELUM SIAP";
+  d.append(l,r);$("players").append(d);
+ });
+ $("readyBtn").textContent=ready?"BATAL SIAP":"SIAP";
+ $("startBtn").style.display=host?"block":"none";
+ const values=Object.values(roomData.players||{}),count=values.length;
+ const allReady=count>=2&&values.every(p=>p.ready);
+ $("startBtn").disabled=!allReady;
+ $("lobbyInfo").textContent=count+"/4 pemain • "+(allReady?"Semua siap!":"Menunggu pemain siap...");
+}
+
+function updateTargetPlayers(){
+ const select=$("targetPlayerSelect");
+ if(!select)return;
+ const old=select.value;
+ select.innerHTML='<option value="">PILIH PEMAIN UNTUK DAMAGE</option>';
+ Object.values(roomData?.players||{}).forEach(p=>{
+  if(p.id===uid||(p.hp??100)<=0)return;
+  const o=document.createElement("option");
+  o.value=p.id;o.textContent=p.name+" • HP "+(p.hp??100);
+  select.appendChild(o);
+ });
+ if([...select.options].some(o=>o.value===old))select.value=old;
+}
+
+window.toggleReady=async()=>{
+ if(!room||!uid)return;
+ try{await runTransaction(playerPath(room,uid),p=>p?{...p,ready:!p.ready}:undefined,{applyLocally:false})}
+ catch(e){$("lobbyInfo").textContent="Gagal mengubah status: "+e.message}
+};
+
+window.startGame=async()=>{
+ if(!host||!room)return;
+ try{
+  const result=await runTransaction(roomPath(room),current=>{
+   if(!current||current.host!==uid)return;
+   const players={...(current.players||{})},ids=Object.keys(players);
+   if(ids.length<2||ids.length>4||ids.some(id=>!players[id].ready))return;
+   ids.forEach(id=>players[id]={...players[id],hp:100,lastTagAt:0});
+   current.players=players;current.gameRunning=true;current.winner=null;current.loser=null;return current;
+  },{applyLocally:false});
+  if(!result.committed)$("lobbyInfo").textContent="Minimal 2 pemain dan semua harus siap.";
+  else beep(850);
+ }catch(e){$("lobbyInfo").textContent="Gagal memulai: "+e.message}
+};
+
+function showMatch(){
+ page("game");$("result").style.display="none";
+ $("cameraPrompt").style.display="flex";
+ hitboxTarget=null;hitboxLastSeen=0;detectedTarget=null;
+ updateHP();
+}
+
+window.enableCamera=async()=>{
+ try{
+  if(!navigator.mediaDevices?.getUserMedia)throw new Error("Kamera membutuhkan HTTPS.");
+  $("targetStatus").textContent="MEMUAT MODEL DETEKSI...";
+  if(!model)model=await cocoSsd.load();
+  cameraStream=await navigator.mediaDevices.getUserMedia({
+   video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}},
+   audio:false
+  });
+  $("camera").srcObject=cameraStream;
+  await $("camera").play();
+  $("cameraPrompt").style.display="none";
+  scanActive=true;scanBusy=false;lastScan=0;
+  requestAnimationFrame(scanFrame);
+ }catch(e){
+  $("targetStatus").textContent="KAMERA GAGAL DIBUKA";
+  alert("Kamera/model tidak dapat dibuka. Pastikan HTTPS dan izin kamera aktif. "+e.message);
+ }
+};
+
+window.closeCameraPrompt=()=>{
+ $("cameraPrompt").style.display="none";
+ hitboxTarget=null;detectedTarget=null;hitboxLastSeen=0;
+ updateTargetStatus();
+};
+
+async function scanFrame(timestamp){
+ if(!scanActive)return;
+ requestAnimationFrame(scanFrame);
+ if(scanBusy||timestamp-lastScan<150)return;
+ lastScan=timestamp;
+
+ const video=$("camera");
+ if(!model||video.readyState<2||!video.videoWidth)return;
+ scanBusy=true;
+
+ try{
+  const predictions=await model.detect(video,12,.35);
+  const aimX=video.videoWidth/2;
+  const aimY=video.videoHeight/2;
+
+  const phones=predictions
+   .filter(p=>p.class==="cell phone"&&p.score>=.40)
+   .filter(p=>p.bbox[2]>=25&&p.bbox[3]>=25);
+
+  const found=phones
+   .filter(p=>{
+    const [x,y,w,h]=p.bbox;
+    return aimX>=x&&aimX<=x+w&&aimY>=y&&aimY<=y+h;
+   })
+   .sort((a,b)=>b.score-a.score)[0];
+
+  if(found){
+   const [x,y,w,h]=found.bbox;
+   hitboxTarget={x,y,width:w,height:h,score:found.score};
+   hitboxLastSeen=Date.now();
+   detectedTarget="phone";
+  }else{
+   hitboxTarget=null;hitboxLastSeen=0;detectedTarget=null;
+  }
+  updateTargetStatus();
+ }catch(e){
+  console.warn("Deteksi HP:",e);
+  hitboxTarget=null;hitboxLastSeen=0;detectedTarget=null;
+  updateTargetStatus();
+ }finally{
+  scanBusy=false;
+ }
+}
+
+function updateTargetStatus(){
+ const found=hitboxTarget&&Date.now()-hitboxLastSeen<=HITBOX_MAX_AGE;
+ if(found){
+  $("targetStatus").textContent="HANDPHONE TERDETEKSI • "+Math.round(hitboxTarget.score*100)+"%";
+  $("targetStatus").style.borderColor="#50f0a0";
+ }else{
+  $("targetStatus").textContent="CARI HANDPHONE...";
+  $("targetStatus").style.borderColor="#ffffff33";
+ }
+ const targetId=$("targetPlayerSelect").value;
+ const target=roomData?.players?.[targetId];
+ const me=roomData?.players?.[uid];
+ $("fireBtn").disabled=
+  !found||!target||!roomData?.gameRunning||
+  !me||(me.hp??0)<=0||(target.hp??0)<=0||tagBusy;
+}
+
+function updateHP(){
+ const me=roomData?.players?.[uid];if(!me)return;
+ const hp=Math.max(0,Math.min(100,me.hp??100));
+ $("myHpText").textContent="HP "+hp;
+ $("myHpFill").style.width=hp+"%";
+ $("myGameName").textContent=me.name;
+ updateTargetStatus();
+}
+
+$("targetPlayerSelect").addEventListener("change",updateTargetStatus);
+
+window.tagTarget=async()=>{
+ const box=hitboxTarget;
+ const target=$("targetPlayerSelect").value;
+ if(tagBusy||!room||!box||!target||
+    Date.now()-hitboxLastSeen>HITBOX_MAX_AGE||
+    !roomData?.gameRunning){
+  updateTargetStatus();return;
+ }
+
+ const video=$("camera");
+ if(!video.videoWidth||!video.videoHeight)return;
+ const aimX=video.videoWidth/2,aimY=video.videoHeight/2;
+ if(!(aimX>=box.x&&aimX<=box.x+box.width&&
+      aimY>=box.y&&aimY<=box.y+box.height))return;
+
+ tagBusy=true;updateTargetStatus();
+
+ try{
+  const result=await runTransaction(roomPath(room),current=>{
+   if(!current?.gameRunning)return;
+   const players={...(current.players||{})};
+   const me=players[uid],enemy=players[target];
+   if(!me||!enemy||target===uid||(me.hp??0)<=0||(enemy.hp??0)<=0)return;
+   const now=Date.now();
+   if(now-(me.lastTagAt||0)<1000)return;
+   players[uid]={...me,lastTagAt:now};
+   players[target]={...enemy,hp:Math.max(0,(enemy.hp??100)-10)};
+   const alive=Object.values(players).filter(p=>(p.hp??100)>0);
+   current.players=players;
+   if(alive.length<=1){
+    current.winner=alive[0]?.id||uid;
+    current.loser=target;current.gameRunning=false;
+   }
+   return current;
+  },{applyLocally:false});
+
+  if(result.committed){
+   roomData=result.snapshot.val()||roomData;
+   hitboxTarget=null;detectedTarget=null;hitboxLastSeen=0;
+   updateTargetPlayers();updateHP();
+   $("targetStatus").textContent="TAG BERHASIL! -10 HP";
+   beep(800);
+  }else{
+   $("targetStatus").textContent="TAG GAGAL / COOLDOWN";
+  }
+ }catch(e){
+  $("targetStatus").textContent="GAGAL: "+e.message;
+ }finally{
+  setTimeout(()=>{tagBusy=false;updateTargetStatus()},1000);
+ }
+};
+
+function showResult(data){
+ const winner=data.winner,winnerName=data.players?.[winner]?.name||"Pemain";
+ $("resultTitle").textContent=winner===uid?"KAMU MENANG!":"PERTANDINGAN SELESAI";
+ $("resultText").textContent=winner===uid?
+  "Selamat! Kamu menjadi pemain terakhir yang bertahan.":
+  winnerName+" memenangkan pertandingan.";
+ $("result").style.display="flex";beep(winner===uid?1000:300);
+}
+
+window.backToLobby=async()=>{
+ if(!room)return;
+ $("result").style.display="none";stopCamera();
+ try{
+  if(host){
+   await runTransaction(roomPath(room),current=>{
+    if(!current||current.host!==uid)return;
+    const players={...(current.players||{})};
+    Object.keys(players).forEach(id=>players[id]={...players[id],hp:100,ready:false,lastTagAt:0});
+    current.players=players;current.gameRunning=false;
+    current.winner=null;current.loser=null;return current;
+   },{applyLocally:false});
+  }
+  detectedTarget=null;hitboxTarget=null;hitboxLastSeen=0;tagBusy=false;
+  page("lobby");
+ }catch(e){alert("Tidak bisa kembali ke lobby: "+e.message)}
+};
+
+window.leaveRoom=async()=>{
+ if(!room||!uid)return;
+ const oldRoom=room,oldUid=uid;
+ detachRoom();stopCamera();
+ try{
+  await runTransaction(roomPath(oldRoom),current=>{
+   if(!current)return;
+   const players={...(current.players||{})};
+   delete players[oldUid];
+   const ids=Object.keys(players);
+   if(!ids.length)return null;
+   current.players=players;
+   if(current.host===oldUid){
+    ids.sort((a,b)=>(players[a].joinedAt||0)-(players[b].joinedAt||0));
+    current.host=ids[0];
+   }
+   return current;
+  },{applyLocally:false});
+ }catch(e){console.warn(e)}
+ room=null;roomData=null;host=false;ready=false;
+ detectedTarget=null;hitboxTarget=null;hitboxLastSeen=0;
+ previousRunning=false;tagBusy=false;$("qr").innerHTML="";
+ page("home");status("Kamu sudah keluar dari room.");
+};
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</body>
+</html>
