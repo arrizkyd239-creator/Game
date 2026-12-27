@@ -637,4 +637,49 @@ function gerak(t){requestAnimationFrame(gerak);
  a.needsUpdate=true}
 requestAnimationFrame(gerak);
 })();
+</script>
+<script>
+/* BIDIK AR anti patah-patah */
+(()=>{
+const kecil=document.createElement('canvas'),kg=kecil.getContext('2d');
+detect=async function(){
+ if(!on)return;const mulai=performance.now();
+ try{if(v.videoWidth){const s=320/v.videoWidth;kecil.width=320;kecil.height=Math.round(v.videoHeight*s);
+  kg.drawImage(v,0,0,kecil.width,kecil.height);
+  const r=await model.detect(kecil,5);
+  people=r.filter(o=>o.class=='person'&&o.score>.5).map(o=>({...o,bbox:o.bbox.map(n=>n/s)}))}}catch(e){}
+ setTimeout(detect,Math.max(250,(performance.now()-mulai)*3))};
+
+const mulaiLama=begin;
+begin=m=>{R.setPixelRatio(m=='solo'?Math.min(devicePixelRatio,1.5):1);return mulaiLama(m)};
+
+const ukur=R.setSize.bind(R);let terakhir='';
+R.setSize=(w,h,s)=>{const k=w+'x'+h+'x'+R.getPixelRatio();if(k!=terakhir){terakhir=k;ukur(w,h,s)}};
+
+const lobbyLama=lobby;lobby=()=>{if(!on)lobbyLama()};
+})();
+</script>
+<script>
+/* BIDIK AR tembakan ringan */
+(()=>{
+/* suara dibuat sekali, lalu dipakai ulang */
+const stok={};
+boom=(f,d=.18,vol=.5)=>{if(!ac)return;let b=stok[f+'_'+d];
+ if(!b){const n=Math.floor(ac.sampleRate*d);b=stok[f+'_'+d]=ac.createBuffer(1,n,ac.sampleRate);const a=b.getChannelData(0);
+  for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/n,3)}
+ const s=ac.createBufferSource(),l=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;l.type='lowpass';l.frequency.value=f;g.gain.value=vol;s.connect(l).connect(g).connect(ac.destination);s.start()};
+
+/* matikan lampu kilat dan percikan skin saat main */
+S.remove(flashL);
+const gambarLama=draw3d;
+draw3d=(t,dt)=>{MODELS[gun].g.children.forEach(o=>{if(o.isPoints)o.visible=false});gambarLama(t,dt)};
+const mulaiLama=begin;
+begin=m=>{flashG.visible=true;for(const id in MODELS)MODELS[id].g.visible=true;R.compile(S,C);return mulaiLama(m)};
+
+/* lawan teman: kurangi kerja kamera saat nembak */
+const deteksiLama=detect;let akhir=0;
+detect=()=>{if(held&&performance.now()-akhir<600)return setTimeout(detect,100);akhir=performance.now();return deteksiLama()};
+const kenalLama=who;let waktu=0,hasil,posisi=0;
+who=box=>{const t=performance.now();if(!hasil||t-waktu>500||Math.abs(box[0]-posisi)>box[2]*.3){hasil=kenalLama(box);waktu=t;posisi=box[0]}return hasil};
+})();
 </script></body></html>
