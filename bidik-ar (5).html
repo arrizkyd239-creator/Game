@@ -544,4 +544,144 @@ ld.onload=()=>{const L=new THREE.GLTFLoader(),none=()=>{};
  L.load('drone.glb',x=>{const src=fit(x.scene,.8),make=droneModel;droneModel=()=>{const d=make();d.g.children.forEach(o=>o.visible=false);d.g.add(src.clone(true));return d}},undefined,none)};
 document.head.append(ld);
 })();
+ /* ===== SKIN SENJATA BERGAMBAR ===== */
+const oldShop=shop;
+
+shop=function(){
+  $('money').textContent=`🪙 ${U.g}   💎 ${U.d}`;
+
+  const currentSkin=U.skin;
+  const currentGun=gun;
+  const previews={};
+
+  // Buat preview 3D untuk setiap skin
+  for(const [id,k] of Object.entries(SKINS)){
+    U.skin=id;
+    wear();
+    previews[id]=IMG[currentGun];
+  }
+
+  // Kembalikan skin yang sedang dipakai
+  U.skin=currentSkin;
+  wear();
+
+  const cards=Object.entries(SKINS).map(([id,k])=>{
+    const has=U.own.includes(id);
+    const selected=U.skin===id;
+    const price=has?'DIMILIKI':k.g?`🪙 ${k.g}`:`💎 ${k.d}`;
+
+    const b=document.createElement('button');
+    b.className='skin-card'+(selected?' active':'');
+    b.innerHTML=`
+      <div class="skin-preview">
+        <img src="${previews[id]}" alt="${k.n}">
+        ${selected?'<span class="skin-check">✓ DIPAKAI</span>':''}
+      </div>
+      <div class="skin-name">${k.n}</div>
+      <div class="skin-price">${price}</div>
+    `;
+
+    b.onclick=()=>{
+      if(!has){
+        const currency=k.g?'g':'d';
+        const cost=k[currency];
+
+        if(U[currency]<cost){
+          err((currency==='g'?'Gold':'DM')+' belum cukup.');
+          return;
+        }
+
+        U[currency]-=cost;
+        U.own.push(id);
+      }
+
+      U.skin=id;
+      err('');
+      save();
+      wear();
+      shop();
+    };
+
+    return b;
+  });
+
+  $('skins').replaceChildren(...cards);
+};
+
+/* DESAIN KARTU SKIN */
+const skinCSS=document.createElement('style');
+skinCSS.textContent=`
+#skins{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+  width:100%;
+}
+.skin-card{
+  position:relative;
+  min-width:0;
+  padding:8px!important;
+  border:1px solid #ffffff35;
+  border-radius:14px;
+  overflow:hidden;
+  background:linear-gradient(145deg,#1c3472,#09152f);
+  box-shadow:0 5px 18px #0008;
+  transition:.2s;
+}
+.skin-card.active{
+  border:2px solid #ffd34e;
+  background:linear-gradient(145deg,#57451b,#14244d);
+  box-shadow:0 0 18px #ffc83d66;
+}
+.skin-preview{
+  position:relative;
+  width:100%;
+  aspect-ratio:1.65;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+  border-radius:9px;
+  background:
+    radial-gradient(ellipse,#496aa8 0%,#17274d 55%,#080e20 100%);
+}
+.skin-preview img{
+  width:100%;
+  height:100%;
+  object-fit:contain;
+}
+.skin-check{
+  position:absolute;
+  top:5px;
+  right:5px;
+  padding:4px 7px;
+  border-radius:6px;
+  color:#1b1200;
+  background:#ffd34e;
+  font-size:9px;
+  font-weight:900;
+}
+.skin-name{
+  margin-top:9px;
+  font-size:13px;
+  font-weight:900;
+  color:#fff;
+  text-align:center;
+}
+.skin-price{
+  margin-top:5px;
+  padding:5px;
+  border-radius:7px;
+  background:#ffffff12;
+  color:#ffd36a;
+  font-size:11px;
+  text-align:center;
+  font-weight:900;
+}
+@media(orientation:landscape){
+  #skins{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+`;
+document.head.append(skinCSS);
+shop();
   </script></body></html>
