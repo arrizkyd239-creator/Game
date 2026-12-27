@@ -403,4 +403,145 @@ $('rel').onclick=reload;
 $('aim').onclick=()=>setZoom(zoom>1?1:GUNS[gun].zoom);
 if(location.protocol!='https:')err('File ini belum dibuka lewat link https, jadi kamera/room bisa gagal.');
 loop();
-</script></body></html>
+</script>
+<script>
+/* BIDIK AR upgrade */
+(()=>{
+const css=document.createElement('style');css.textContent=`.s{background:repeating-linear-gradient(115deg,#0000 0 60px,#ffffff08 60px 120px),linear-gradient(160deg,#0b1a4a,#1d3d9e 55%,#081235);font-family:"Arial Narrow",system-ui}
+h1,.lbl,.mode,.go{font-style:italic}#money{text-align:right;font-style:italic}
+.mode{transform:skewX(-7deg);min-height:130px;border:0;border-bottom:4px solid #fff8;font-size:17px;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(#f0932b,#7a2410)}
+.mode:nth-child(2){background:linear-gradient(#e5484d,#1b2f7a)}.mode:nth-child(3){background:linear-gradient(#6a4bd1,#1a1248)}
+.go{background:linear-gradient(#2fbf5b,#178a3c);color:#fff;font-size:17px}
+#list{display:grid;grid-template-columns:1fr 1fr}
+#list .pl{flex-direction:column;text-align:center;min-height:150px;background:linear-gradient(#2456c8,#0c1c52)}
+#list .pl u{font:italic 900 34px system-ui;background:none!important;color:#5ee7ff;width:auto;height:auto}
+#list .pl img{width:100%}#list .pl em{margin:0}
+.gun{flex-basis:165px}.pm{font:600 10px system-ui;margin-top:4px;color:#7ae582}.pm+.pm{color:#ff7b7b}.sk.sel{border:2px solid #ffce3a}
+@media(orientation:landscape){.s>*{max-width:760px}#list{grid-template-columns:repeat(4,1fr)}.mode{min-height:110px}}`;
+document.head.append(css);
+
+/* menu */
+$('menu').querySelector('h1').insertAdjacentHTML('afterend','<b id="money"></b>');
+$('menu').insertAdjacentHTML('beforeend','<button onclick="findNear()">📍 CARI ROOM DI SEKITAR</button><div id="near"></div><div class="lbl">SKIN SENJATA</div><div class="row" id="skins" style="flex-wrap:wrap"></div>');
+
+/* detail senjata */
+const cu=mat(0xc07a45,1,.28),dot=new THREE.MeshBasicMaterial({color:0xdfffe8});
+for(const id in MODELS){const M=MODELS[id],b=M.g.children[0],m=M.muzzle;
+ const pin=(u,y)=>{for(const k of[-1,1])add(b,new THREE.CylinderGeometry(.006,.006,.004,12),steel,k*.03,y,-u).rotation.z=Math.PI/2};
+ const rail=(u,y,n)=>{for(let i=0;i<n;i++)box(b,.034,.008,.009,dark,y,u+i*.017)};
+ if(id=='pistol'){const s=M.slide;tube(b,.0155,.05,cu,.035,.248);tube(b,.008,.004,poly,.035,.275);rail(.06,-.04,6);
+  for(let i=0;i<5;i++)box(s,.056,.04,.004,dark,.032,.12+i*.012);
+  for(const x of[-.013,.013])add(b,new THREE.SphereGeometry(.0035,8,8),dot,x,.084,.105);
+  for(let i=0;i<8;i++)box(b,.047,.004,.05,dark,-.065-i*.014,-.085-i*.004);
+  box(b,.046,.015,.085,cu,-.212,-.11);box(s,.004,.022,.07,cu,.045,.04,.027);pin(-.02,-.015);pin(-.09,-.02)}
+ else{rail(id=='sniper'?.22:.18,-.045,7);pin(-.06,-.005);pin(.09,-.005);box(b,.004,.022,.08,steel,.012,.02,.031);
+  for(let i=0;i<3;i++)tube(b,.024,.008,steel,m[0],m[1]-.015-i*.018);tube(b,.008,.004,poly,m[0],m[1]+.002)}}
+const draw0=draw3d;draw3d=(t,dt)=>{const w=innerWidth,h=innerHeight;C.setViewOffset(w,h,w*.07*(1-ads),0,w,h);draw0(t,dt)};
+
+/* drone */
+const drone0=droneModel,hull=mat(0x555c66,.85,.32);
+droneModel=()=>{const d=drone0(),g=d.g;
+ prof(g,[[-.2,.045],[-.08,.09],[.12,.085],[.22,.035],[.1,.02],[-.16,.02]],.13,hull);
+ for(const x of[-1,1]){for(let i=0;i<4;i++)box(g,.006,.012,.09,carbon,.035,-.09+i*.045,x*.172);
+  tube(g,.018,.16,carbon,-.07,.17,x*.07);tube(g,.025,.03,steel,-.07,.25,x*.07);limb(g,[x*.05,.08,-.13],[x*.09,.24,-.2],.004,carbon);
+  for(const z of[-1,1]){add(g,new THREE.TorusGeometry(.19,.009,8,36),carbon,x*.34,.095,z*.3).rotation.x=Math.PI/2;
+   add(g,new THREE.CylinderGeometry(.014,.018,.035,12),steel,x*.34,.11,z*.3)}}
+ return d};
+
+/* plus minus */
+const PM={pistol:['Reload paling cepat','Daya kecil'],smg:['Tembakan sangat cepat','Daya paling lemah'],rifle:['Seimbang, otomatis','Zoom tidak sejauh sniper'],
+ shotgun:['Mematikan jarak dekat','Cuma 6 peluru, lambat'],sniper:['Daya terbesar, zoom jauh','Tembak paling lambat']};
+const picker0=picker;picker=()=>{picker0();document.querySelectorAll('.guns').forEach(el=>[...el.children].forEach((b,i)=>{const p=PM[Object.keys(GUNS)[i]];
+ b.insertAdjacentHTML('beforeend',`<div class="pm">＋ ${p[0]}</div><div class="pm">− ${p[1]}</div>`)}))};
+
+/* skin, gold, DM */
+function tex(cols,n,glow){const k=document.createElement('canvas');k.width=k.height=128;const g=k.getContext('2d');g.fillStyle=cols[0];g.fillRect(0,0,128,128);
+ for(let i=0;i<n;i++){g.fillStyle=cols[1+i%(cols.length-1)];const x=Math.random()*128,y=Math.random()*128;g.beginPath();
+  if(glow)g.fillRect(x,y,i%9?2:40,2);else{g.ellipse(x,y,6+Math.random()*16,4+Math.random()*9,Math.random()*3,0,7);g.fill()}}
+ const t=new THREE.CanvasTexture(k);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(5,5);t.encoding=THREE.sRGBEncoding;return t}
+const sm2=(map,m,r,e)=>new THREE.MeshStandardMaterial({map,metalness:m,roughness:r,emissive:0xffffff,emissiveMap:map,emissiveIntensity:e});
+const SKINS={std:{n:'Standar'},
+ gurun:{n:'Loreng Gurun',g:200,m:sm2(tex(['#b59a6a','#6e5a36','#d8c496','#3f3522'],60),.3,.6,0)},
+ neon:{n:'Neon Cyber',g:600,m:sm2(tex(['#090b1c','#00f0ff','#ff2bd6'],70,true),.7,.3,.8)},
+ galaksi:{n:'Galaksi',d:10,m:sm2(tex(['#120a35','#5b2bc4','#1f6fd1','#e04fa0'],50),.75,.22,.25)},
+ emas:{n:'Emas Sultan',d:25,m:mat(0xffc43d,1,.18)}};
+let U={g:0,d:0,own:['std'],skin:'std'};
+try{U={...U,...JSON.parse(localStorage.getItem('bidik')||'{}')}}catch(e){}
+if(!U.awal){U.g+=250;U.d+=200;U.awal=1;try{localStorage.setItem('bidik',JSON.stringify(U))}catch(e){}}
+const save=()=>{try{localStorage.setItem('bidik',JSON.stringify(U))}catch(e){}};
+function wear(){const k=SKINS[U.skin]||SKINS.std;
+ for(const id in MODELS){const M=MODELS[id];M.g.children.forEach(part=>{if(part!==M.hands)part.traverse(o=>{if(!o.isMesh)return;
+  o.userData.m=o.userData.m||o.material;const a=o.userData.m;o.material=k.m&&[steel,dark,tan,wood].includes(a)?k.m:a})})}
+ R.autoClear=true;Object.assign(IMG,thumbs());R.autoClear=false;picker()}
+function shop(){$('money').textContent=`🪙 ${U.g}   💎 ${U.d}`;
+ $('skins').replaceChildren(...Object.entries(SKINS).map(([id,k])=>{const b=document.createElement('button'),has=U.own.includes(id);
+  b.className='sk'+(U.skin==id?' sel':'');b.style.flex='1 0 30%';b.textContent=k.n+(has?'':k.g?` 🪙${k.g}`:` 💎${k.d}`);
+  b.onclick=()=>{if(!has){const c=k.g?'g':'d',h=k[c];if(U[c]<h)return err((c=='g'?'Gold':'DM')+' belum cukup.');U[c]-=h;U.own.push(id)}
+   U.skin=id;err('');save();wear();shop()};return b}))}
+const finish0=finish;finish=w=>{if(!on)return;finish0(w);const win=$('res').textContent=='VICTORY',
+  g=mode=='solo'?score*2:(P[me].k||0)*15,d=mode=='solo'?Math.floor(wave/3):win?3:0;
+ U.g+=g;U.d+=d;save();shop();$('board').insertAdjacentHTML('beforeend',`<br>🪙 +${g}   💎 +${d}`)};
+
+/* kartu pemain di lobby */
+const lobby0=lobby;lobby=()=>{lobby0();const l=Object.values(P);$('list').querySelectorAll('.pl').forEach((e,i)=>{
+ e.querySelector('u').textContent='0'+(i+1);if(IMG[l[i].gun])e.querySelector('u').insertAdjacentHTML('afterend',`<img src="${IMG[l[i].gun]}" alt="">`)})};
+
+/* room sekitar */
+let ref;
+const where=()=>new Promise((ok,no)=>{if(!navigator.geolocation)return no(Error('HP tidak mendukung lokasi'));
+ navigator.geolocation.getCurrentPosition(p=>ok([+p.coords.latitude.toFixed(3),+p.coords.longitude.toFixed(3)]),()=>no(Error('Izin lokasi ditolak atau GPS mati')),{timeout:10000})});
+const open0=openLobby;openLobby=async code=>{open0(code);if(!isHost)return;try{const[a,o]=await where();if(on)return;
+ ref=firebase.database().ref('near/'+code);ref.onDisconnect().remove();await ref.set({a,o,n:clean($('name').value||'Pemain'),t:Date.now()})}
+ catch(e){$('lm').textContent+=' (tidak muncul di pencarian lokasi)'}};
+const start0=start;start=()=>{start0();if(on)ref?.remove()};
+window.findNear=async()=>{const box=$('near');box.textContent='Mencari…';audio();try{const[a,o]=await where();await login();
+ const all=(await firebase.database().ref('near').once('value')).val()||{};
+ const l=Object.entries(all).filter(([,r])=>Date.now()-r.t<18e5&&Math.hypot(r.a-a,(r.o-o)*Math.cos(a*Math.PI/180))*111000<500);
+ box.replaceChildren(...l.map(([code,r])=>{const b=document.createElement('button');b.className='go';b.style.width='100%';b.textContent=`GABUNG ROOM ${clean(r.n)}`;
+  b.onclick=()=>{$('code').value=code;join()};return b}));
+ if(!l.length)box.textContent='Belum ada room dalam 500 m.'}catch(e){box.textContent=e.message}};
+wear();shop();
+
+/* menu atas */
+document.head.insertAdjacentHTML('beforeend',`<style>#nav{display:flex;border-bottom:2px solid #fff3;font-style:italic}#nav button{flex:1;background:none;border:0;border-radius:0;padding:10px 2px}#nav button.sel{border-bottom:3px solid #5ee7ff;color:#5ee7ff}
+#menu .off{display:none!important}#armory.guns{flex-wrap:wrap}#armory .gun{flex:1 0 45%}
+#pod{display:flex;align-items:flex-end;justify-content:center;gap:8px;font-style:italic;text-align:center}#pod div{flex:1;max-width:190px}#pod img{width:100%}
+#pod b{display:block;background:linear-gradient(#2b66e8,#0c1c52);font:italic 900 34px system-ui;padding-top:8px}#res{font-size:48px}</style>`);
+const menu=$('menu'),gunBox=menu.querySelector('.guns'),gunLbl=gunBox.previousElementSibling,skinBox=$('skins'),skinLbl=skinBox.previousElementSibling;gunBox.id='armory';
+const panels=[...menu.querySelectorAll('.panel')];
+const rank=document.createElement('div');rank.className='panel';
+const swap=document.createElement('button');swap.textContent='Tukar 🪙500 jadi 💎5';
+swap.onclick=()=>{if(U.g<500)return err('Gold belum cukup.');U.g-=500;U.d+=5;err('');save();shop()};
+menu.append(rank,swap);
+const PAGE={Home:[$('name'),...panels,menu.querySelector('button[onclick="findNear()"]'),$('near')],
+ Gudang:[gunLbl,gunBox],Peringkat:[rank],Toko:[skinLbl,skinBox,swap]};
+const nav=document.createElement('div');nav.id='nav';$('money').after(nav);
+function tab(n){for(const k in PAGE)PAGE[k].forEach(e=>e.classList.toggle('off',k!=n));[...nav.children].forEach(b=>b.classList.toggle('sel',b.textContent==n));
+ rank.innerHTML=`<b>Rekor di HP ini</b><div>Main: ${U.main||0}</div><div>Menang: ${U.menang||0}</div><div>Kill / drone jatuh: ${U.kill||0}</div><div>Wave tertinggi: ${U.wave||0}</div>`}
+for(const n in PAGE){const b=document.createElement('button');b.textContent=n;b.onclick=()=>tab(n);nav.append(b)}
+tab('Home');
+
+/* podium */
+const finish1=finish;finish=w=>{if(!on)return;finish1(w);
+ U.main=(U.main||0)+1;U.kill=(U.kill||0)+(mode=='solo'?score:P[me].k);if($('res').textContent=='VICTORY')U.menang=(U.menang||0)+1;
+ if(mode=='solo')U.wave=Math.max(U.wave||0,wave);save();
+ const l=Object.values(P).sort((a,b)=>b.k-a.k).slice(0,3),order=l.length>1?[1,0,2].filter(i=>l[i]):[0];
+ $('res').insertAdjacentHTML('afterend','<div id="pod">'+order.map(i=>`<div><img src="${IMG[l[i].gun]}" alt="">${clean(l[i].name)}<b style="height:${[120,85,60][i]}px">${i+1}</b></div>`).join('')+'</div>')};
+
+/* dengung drone */
+let hum;
+setInterval(()=>{if(!ac)return;if(!hum){const o=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();o.type='sawtooth';o.frequency.value=170;f.type='lowpass';f.frequency.value=900;g.gain.value=0;o.connect(f).connect(g).connect(ac.destination);o.start();hum={o,g}}
+ const dekat=on&&!paused?Math.min(99,...drones.filter(d=>!d.die).map(d=>d.d||99)):99;
+ hum.g.gain.setTargetAtTime(dekat<30?Math.min(.12,.4/dekat):0,ac.currentTime,.1);hum.o.frequency.setTargetAtTime(165+Math.random()*20,ac.currentTime,.05)},120);
+
+/* model 3D asli (opsional): pistol.glb, smg.glb, rifle.glb, shotgun.glb, sniper.glb, drone.glb */
+function fit(obj,len){const w=new THREE.Group(),r=new THREE.Group();r.add(obj);w.add(r);const s=new THREE.Box3().setFromObject(r).getSize(new THREE.Vector3());
+ if(s.x>s.z)r.rotation.y=Math.PI/2;r.scale.setScalar(len/Math.max(s.x,s.z));r.position.sub(new THREE.Box3().setFromObject(r).getCenter(new THREE.Vector3()));return w}
+const ld=document.createElement('script');ld.src='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js';
+ld.onload=()=>{const L=new THREE.GLTFLoader(),none=()=>{};
+ for(const id in MODELS)L.load(id+'.glb',x=>{const M=MODELS[id],b=M.g.children[0],len=M.muzzle[1]+.15,m=fit(x.scene,len);
+  b.children.forEach(o=>o.visible=false);m.position.set(0,0,-(M.muzzle[1]-len/2));b.add(m);if(!on)wear()},undefined,none);
+ L.load('drone.glb',x=>{const src=fit(x.scene,.8),make=droneModel;droneModel=()=>{const d=make();d.g.children.forEach(o=>o.visible=false);d.g.add(src.clone(true));return d}},undefined,none)};
+document.head.append(ld);
+})();
+  </script></body></html>
