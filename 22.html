@@ -1070,4 +1070,92 @@ function gerak(t){requestAnimationFrame(gerak);if(!on)animasi(t);
 requestAnimationFrame(gerak);
 })();
 </script>
+<script>
+/* BIDIK AR: registrasi wajah, warna baju, landscape. Tempel tepat sebelum </body> */
+(()=>{
+const WARNA={merah:['Merah','#e53935'],oranye:['Oranye','#fb8c00'],kuning:['Kuning','#fdd835'],hijau:['Hijau','#43a047'],biru:['Biru','#1e88e5'],
+ ungu:['Ungu','#8e24aa'],pink:['Pink','#f06292'],hitam:['Hitam','#151515'],putih:['Putih','#f5f5f5'],abu:['Abu-abu','#808080']};
+document.head.insertAdjacentHTML('beforeend',`<style>
+#reg,#putar{position:fixed;inset:0;z-index:40;background:#060b16;display:none;place-items:center;text-align:center;padding:16px;overflow:auto}
+#reg.on{display:grid}#reg>div{width:100%;max-width:360px;display:flex;flex-direction:column;gap:10px}
+#reg video{position:static;width:180px;height:180px;border-radius:50%;margin:auto;object-fit:cover;transform:scaleX(-1);border:3px solid #5ee7ff}
+#akun{display:flex;align-items:center;gap:10px}#akun img{width:48px;height:48px;border-radius:50%}#akun b{flex:1}
+#warna{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}#warna button{padding:4px;font-size:10px;background:#0006}
+#warna i{display:block;height:30px;border-radius:6px;border:1px solid #fff6;margin-bottom:3px}
+#warna .sel{border:2px solid #5ee7ff}#warna button:disabled{opacity:.25}
+@media(orientation:portrait){body.main #putar{display:grid}}
+@media(orientation:landscape) and (max-height:500px){#aim{bottom:7%}#rel{bottom:auto;top:30%;left:8%}#bom{bottom:40%}#fire{bottom:8%}}
+</style>`);
+document.body.insertAdjacentHTML('beforeend',`<div id="reg"><div><h2>Daftar pemain</h2><input id="rnama" maxlength="10" placeholder="NAMA KAMU">
+<video id="rv" playsinline muted></video><div id="rst">Isi nama, lalu scan wajah. Cukup sekali.</div><button class="go" id="rscan">SCAN WAJAH</button></div></div>
+<div id="putar"><h2>📱↻<br>Putar HP ke posisi mendatar</h2></div>`);
+
+/* ===== REGISTRASI SEKALI SAJA ===== */
+let akun=null;try{akun=JSON.parse(localStorage.getItem('bidikwajah'))}catch(e){}
+function pakaiAkun(){$('name').value=akun.nama;$('name').oninput?.();$('name').style.display='none';
+ $('akun')?.remove();$('name').insertAdjacentHTML('afterend','<div id="akun" class="panel" style="flex-direction:row"><img alt=""><b></b><button>Scan ulang</button></div>');
+ const a=$('akun');a.querySelector('img').src=akun.foto;a.querySelector('b').textContent=akun.nama;
+ a.querySelector('button').onclick=()=>{$('rnama').value=akun.nama;$('reg').classList.add('on')}}
+let detektor,sibuk=false;
+const muat=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{s.remove();no(Error('Pendeteksi wajah gagal dimuat, cek internet'))};document.head.append(s)});
+$('rscan').onclick=async()=>{const nama=clean($('rnama').value.trim()),el=$('rv'),st=$('rst');
+ if(!nama)return st.textContent='Isi nama dulu.';if(sibuk)return;sibuk=true;let stream;
+ try{st.textContent='Membuka kamera depan…';stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}});el.srcObject=stream;await el.play();
+  if(!window.blazeface)await muat('https://cdn.jsdelivr.net/npm/@tensorflow-models/blazeface@0.1.0/dist/blazeface.min.js');
+  detektor=detektor||await blazeface.load();st.textContent='Hadapkan wajah ke kamera…';
+  let cocok=0,f;const batas=Date.now()+20000;
+  while(cocok<4){if(Date.now()>batas)throw Error('Wajah tidak terdeteksi. Cari tempat lebih terang, lalu coba lagi');
+   const r=await detektor.estimateFaces(el,false);f=r[0];
+   cocok=r.length==1&&f.probability[0]>.9&&f.bottomRight[0]-f.topLeft[0]>el.videoWidth*.2?cocok+1:0;
+   await new Promise(z=>setTimeout(z,150))}
+  const[x1,y1]=f.topLeft,[x2,y2]=f.bottomRight,s=Math.max(x2-x1,y2-y1)*1.5,k=document.createElement('canvas');k.width=k.height=96;
+  k.getContext('2d').drawImage(el,(x1+x2)/2-s/2,(y1+y2)/2-s/2,s,s,0,0,96,96);
+  akun={nama,foto:k.toDataURL('image/jpeg',.8)};
+  try{localStorage.setItem('bidikwajah',JSON.stringify(akun))}catch(e){alert('Penyimpanan diblokir browser, nanti harus daftar lagi.')}
+  pakaiAkun();$('reg').classList.remove('on');st.textContent='Isi nama, lalu scan wajah. Cukup sekali.'}
+ catch(e){st.textContent=e.message}
+ stream?.getTracks().forEach(t=>t.stop());el.srcObject=null;sibuk=false};
+akun?pakaiAkun():$('reg').classList.add('on');
+
+/* ===== WARNA BAJU (pengganti foto) ===== */
+$('list').insertAdjacentHTML('beforebegin','<div class="lbl">WARNA BAJU KAMU</div><div id="warna"></div>');
+function pilih(w){if(on||!P[me])return;
+ if(isHost){P[me].baju=w;P[me].sig=true;sync()}else hc.send({t:'baju',w})}
+const lobbyLama=lobby;lobby=()=>{lobbyLama();if(on)return;
+ $('warna').replaceChildren(...Object.entries(WARNA).map(([id,[n,c]])=>{const b=document.createElement('button');
+  b.innerHTML=`<i style="background:${c}"></i>${n}`;b.className=P[me]?.baju==id?'sel':'';
+  b.disabled=Object.entries(P).some(([i,p])=>i!=me&&p.baju==id);b.onclick=()=>pilih(id);return b}));
+ const l=Object.values(P);$('list').querySelectorAll('.pl').forEach((e,i)=>{e.onclick=null;
+  e.querySelector('em').textContent=WARNA[l[i].baju]?'✔ '+WARNA[l[i].baju][0]:'pilih warna'});
+ const siap=l.length>1&&l.every(p=>p.sig);$('go').textContent=siap?'MULAI':'SEMUA PILIH WARNA BAJU DULU'};
+const bukaLama=openLobby;openLobby=code=>{
+ if(isHost)RM.child('q').on('child_added',s=>{const{from,j}=s.val(),m=JSON.parse(j);
+  if(m.t=='baju'&&!on&&P[from]&&WARNA[m.w]&&!Object.values(P).some(p=>p!=P[from]&&p.baju==m.w)){P[from].baju=m.w;P[from].sig=true;sync()}});
+ return bukaLama(code)};
+
+/* kenali lawan dari warna baju */
+function golongan(r,g,b){const mx=Math.max(r,g,b),d=mx-Math.min(r,g,b),s=mx?d/mx:0,l=mx/255;
+ if(l<.22)return'hitam';if(s<.22)return l>.68?'putih':'abu';
+ let h=mx==r?(g-b)/d:mx==g?2+(b-r)/d:4+(r-g)/d;h=(h*60+360)%360;
+ if(h<12||h>=345)return s<.55&&l>.7?'pink':'merah';
+ return h<40?'oranye':h<70?'kuning':h<170?'hijau':h<255?'biru':h<300?'ungu':'pink'}
+who=([x,y,w,h])=>{sm.canvas.width=sm.canvas.height=24;sm.drawImage(v,x+w*.3,y+h*.23,w*.4,h*.27,0,0,24,24);
+ const q=sm.getImageData(0,0,24,24).data,n={};
+ for(let i=0;i<q.length;i+=4){const k=golongan(q[i],q[i+1],q[i+2]);n[k]=(n[k]||0)+1/576}
+ const skor=i=>n[P[i].baju]||0;
+ const best=Object.keys(P).filter(i=>i!=me&&P[i].hp>0&&!(teams&&P[i].team==P[me].team)).sort((a,b)=>skor(b)-skor(a))[0];
+ return best&&skor(best)>.25?best:undefined};
+
+/* ===== LANDSCAPE ===== */
+async function mendatar(){try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen?.();await screen.orientation?.lock?.('landscape')}catch(e){}}
+/* harus dipicu sentuhan; iPhone tidak bisa dikunci, jadi muncul layar "putar HP" */
+document.addEventListener('click',e=>{const b=e.target.closest('button');
+ if(b&&(b.id=='go'||b.id=='buat'||/SOLO|GABUNG/.test(b.textContent)))mendatar()},true);
+const tegak=matchMedia('(orientation:portrait)');
+const jeda=()=>{if(on&&mode=='solo'){paused=tegak.matches;$('msg').textContent='';$('pause').textContent=paused?'▶':'❚❚'}};
+tegak.addEventListener?.('change',jeda);
+const mulaiLama=begin;begin=m=>{document.body.classList.add('main');const r=mulaiLama(m);jeda();return r};
+const selesaiLama=finish;finish=w=>{if(!on)return;selesaiLama(w);document.body.classList.remove('main')};
+})();
+</script>
 </body></html>
