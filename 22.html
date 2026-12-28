@@ -763,12 +763,11 @@ function ledak(p){
  lampu.position.copy(p).y+=.5;lampu.intensity=9;
  const dekat=Math.max(0,1-p.distanceTo(pos)/10);
  boom(160,1.4,1);boom(900,.5,.8);beep(52,.7);navigator.vibrate?.([120,40,220]);
- $('kilau').animate([{opacity:.25+dekat*.7},{opacity:0}],500);
- document.body.animate([0,1,-1,.7,-.5,0].map(n=>({transform:`translate(${n*18*(.3+dekat)}px,${-n*10*(.3+dekat)}px)`})),450);
+
  damageBom(p)}
 const datar=p=>Math.hypot(p.x-pos.x,p.z-pos.z);
 function damageBom(p){
- const aku=datar(p)<3?Math.round(50*(1-datar(p)/4)):0;
+ const aku=0;
  if(mode=='solo'){for(const d of drones){const j=d.g.position.distanceTo(p);if(d.die||j>RADIUS+.5)continue;
    d.hp-=Math.round(110*(1-j/7));if(d.hp<=0){d.die=Date.now()+1100;d.vel.y=2;score++;say('+1 DRONE')}}
   if(aku){P.me.hp=Math.max(0,P.me.hp-aku);hurt()}return}
@@ -778,15 +777,17 @@ function damageBom(p){
   const titik=V([(x+w/2-W/2)/f*d,-(y+h/2-H/2)/f*d,-d]).applyMatrix4(Cam.matrixWorld);
   const j=Math.hypot(titik.x-p.x,titik.z-p.z),id=j<RADIUS&&who(o.bbox);
   if(id){kirim(id,Math.round(80*(1-j/5)));hits++;say('KENA BOM!')}}}
-function kena(from,to,n){const a=P[from],b=P[to];if(!on||!a||!b||b.hp<=0||(from!=to&&teams&&a.team==b.team))return;
+function kena(from,to,n){const a=P[from],b=P[to];if(!on||!a||!b||b.hp<=0||from==to||(from!=to&&teams&&a.team==b.team))return;
  b.hp=Math.max(0,b.hp-Math.max(0,Math.min(80,n|0)));if(to=='me')hurt();
  if(!b.hp){if(from!=to)a.k++;setTimeout(()=>{b.hp=100;sync()},3000)}sync();check()}
 const kirim=(to,n)=>isHost?kena(me,to,n):hc.send({t:'bom',to,n});
 const buka=openLobby;openLobby=code=>{tutup();if(isHost)RM.child('q').on('child_added',s=>{const{from,j}=s.val(),m=JSON.parse(j);if(m.t=='bom')kena(from,m.to,m.n)});return buka(code)};
 function lempar(){if(!on||paused||!sisa||P[me].hp<=0)return;sisa--;tombol();
  const g=new THREE.Group();add(g,new THREE.SphereGeometry(.09,20,16),mat(0x3d5226,.5,.5)).scale.y=1.25;add(g,new THREE.CylinderGeometry(.035,.035,.07,12),steel,0,.13,0);add(g,new THREE.SphereGeometry(.02,8,8),red,0,.18,0);
- const arah=V([0,0,-1]).applyQuaternion(Cam.quaternion);g.position.copy(pos).addScaledVector(arah,.5).y-=.15;World.add(g);
- const v=arah.multiplyScalar(5);v.y+=1.8;granat.push({g,v,umur:0});beep(420,.12);say('BOM DILEMPAR!',700)}
+ const maju=heading(),kanan=V([-maju.z,0,maju.x]);
+ g.position.copy(pos).addScaledVector(maju,.8).addScaledVector(kanan,.35);g.position.y-=.5;World.add(g);
+ const v=maju.multiplyScalar(6).addScaledVector(kanan,-.5);v.y=4;
+ granat.push({g,v,umur:0});beep(420,.12);say('BOM DILEMPAR!',700)}
 $('bom').onpointerdown=e=>{e.preventDefault();lempar()};
 const tick=droneTick;droneTick=(t,dt,f)=>{tick(t,dt,f);if(!on)return;const s=dt/1000;
  for(const b of[...granat]){const p=b.g.position;b.umur+=dt;b.v.y-=9.8*s;p.addScaledVector(b.v,s);b.g.rotation.x+=s*9;
