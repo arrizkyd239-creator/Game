@@ -789,7 +789,7 @@ function lempar(){if(!on||paused||!sisa||P[me].hp<=0)return;sisa--;tombol();
  if(maju.lengthSq()<.01){maju=V([0,1,0]).applyQuaternion(Cam.quaternion);if(d.y>0)maju.negate();maju.y=0}
  maju.normalize();
  /* bidik ke lantai = jatuh di situ; bidik lurus/atas = 4 m di depan */
- const jarak=d.y<-.15?Math.min(8,(TANAH-pos.y)/d.y*Math.hypot(d.x,d.z)):4;
+ const jarak=d.y<-.15?Math.max(1.8,Math.min(8,(TANAH-pos.y)/d.y*Math.hypot(d.x,d.z))):4;
  const tuju=pos.clone().addScaledVector(maju,jarak);tuju.y=TANAH;
  const g=new THREE.Group(),m=new THREE.Group(),tanda=new THREE.Group();g.add(m,tanda);
  add(m,new THREE.SphereGeometry(.09,20,16),mat(0x3d5226,.5,.5)).scale.y=1.25;
