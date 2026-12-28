@@ -1101,7 +1101,7 @@ const muat=src=>new Promise((ok,no)=>{const s=document.createElement('script');s
 $('rscan').onclick=async()=>{const nama=clean($('rnama').value.trim()),el=$('rv'),st=$('rst');
  if(!nama)return st.textContent='Isi nama dulu.';if(sibuk)return;sibuk=true;let stream;
  try{st.textContent='Membuka kamera depan…';stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}});el.srcObject=stream;await el.play();
-  if(!window.blazeface)await muat('https://cdn.jsdelivr.net/npm/@tensorflow-models/blazeface@0.1.0/dist/blazeface.min.js');
+  if(!window.blazeface)await muat('https://cdn.jsdelivr.net/npm/@tensorflow-models/blazeface@0.1.0/dist/blazeface.min.umd.js');
   detektor=detektor||await blazeface.load();st.textContent='Hadapkan wajah ke kamera…';
   let cocok=0,f;const batas=Date.now()+20000;
   while(cocok<4){if(Date.now()>batas)throw Error('Wajah tidak terdeteksi. Cari tempat lebih terang, lalu coba lagi');
