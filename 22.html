@@ -1198,4 +1198,41 @@ const cek=document.createElement('b');
 cek.style.cssText='position:fixed;top:60px;left:12px;z-index:50;color:#0f0;pointer-events:none';
 document.body.append(cek);
 setInterval(()=>cek.textContent=gyro?'GYRO OK '+Math.round(ori.a)+' / '+Math.round(ori.b):'GYRO MATI',200);
+</script>
+<script>
+/* BIDIK AR: deteksi mundur */
+(()=>{
+const N=64,g=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+g.canvas.width=g.canvas.height=N;
+let lama,arah=1,riwayat=[];
+
+const titik=(a,x,y)=>{const i=x|0,j=y|0,u=x-i,w=y-j,p=j*N+i;
+ return (a[p]*(1-u)+a[p+1]*u)*(1-w)+(a[p+N]*(1-u)+a[p+N+1]*u)*w};
+
+function beda(baru,s){let min=1e9;
+ for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){let t=0;
+  for(let y=10;y<=52;y+=3)for(let x=10;x<=52;x+=3)
+   t+=Math.abs(baru[y*N+x]-titik(lama,32+(x-32-dx)/s,32+(y-32-dy)/s));
+  min=Math.min(min,t)}
+ return min}
+
+setInterval(()=>{if(!on||paused||!v.videoWidth){lama=null;return}
+ g.drawImage(v,0,0,N,N);const d=g.getImageData(0,0,N,N).data,baru=new Float32Array(N*N);
+ for(let i=0;i<N*N;i++)baru[i]=(d[i*4]+d[i*4+1]+d[i*4+2])/3;
+ if(lama){const diam=beda(baru,1);let best=1,min=diam*.98;
+  for(const s of[.94,.97,1.03,1.06]){const e=beda(baru,s);if(e<min){min=e;best=s}}
+  riwayat.push(best-1);if(riwayat.length>6)riwayat.shift();
+  const total=riwayat.reduce((a,b)=>a+b,0);
+  if(total<-.05)arah=-1;else if(total>.05)arah=1}
+ lama=baru},150);
+
+/* langkah dibalik kalau sedang mundur */
+const tambah=walk.addScaledVector.bind(walk);
+walk.addScaledVector=(h,s)=>tambah(h,s*arah);
+
+const info=document.createElement('b');
+info.style.cssText='position:fixed;top:80px;left:12px;z-index:50;color:#0f0;pointer-events:none';
+document.body.append(info);
+setInterval(()=>info.textContent=on?(arah>0?'▲ MAJU':'▼ MUNDUR'):'',200);
+})();
 </script></body></html>
