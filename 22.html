@@ -798,7 +798,6 @@ const tick=droneTick;droneTick=(t,dt,f)=>{tick(t,dt,f);if(!on)return;const s=dt/
   e.v.y+=e.g*s;e.v.multiplyScalar(.97);e.o.position.addScaledVector(e.v,s);e.o.scale.setScalar(e.s0+(e.s1-e.s0)*Math.sqrt(n));e.o.material.opacity=e.op*(1-n)}
  if(mode=='solo'&&P.me.hp<=0)finish()};
 const mulai=begin;begin=m=>{sisa=2;granat.forEach(b=>World.remove(b.g));fx3.forEach(e=>World.remove(e.o));granat=[];fx3=[];lampu.intensity=0;tombol();return mulai(m)};
- tombol();return mulai(m)};
 window.__bom=1;
 })();
 </script>
@@ -818,5 +817,123 @@ const mulai=begin;begin=m=>{lama={};kena=hits;waktu=0;return mulai(m)};
 window.__angka=1;
 })();
 $('menu').insertAdjacentHTML('afterbegin',`<div style="text-align:center;font-size:12px;color:#7ae582">Update: bom ${window.__bom?'✔':'✘'} · angka damage ${window.__angka?'✔':'✘'}</div>`);
+</script>
+<script>
+/* BIDIK AR: Spin Naga Kosmik. Tempel tepat sebelum </body> */
+(()=>{
+/* ===== BOLEH DIUBAH ===== */
+const SKIN=['pistol','rifle','sniper'];                 // 3 senjata yang dapat skin
+const PELUANG={koin:45,dm:35,pistol:8,rifle:7,sniper:5}; // total 100 (%)
+const HARGA={1:5,5:10},GANTI=50;                         // skin dobel jadi koin
+
+const baca=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return{}}};
+const tulis=(k,x)=>{try{localStorage.setItem(k,JSON.stringify(x))}catch(e){}};
+const N={own:[],pakai:{},...baca('bidiknaga')};
+
+document.head.insertAdjacentHTML('beforeend',`<style>
+#ng{position:fixed;inset:0;z-index:25;display:none;overflow:auto;background:radial-gradient(circle at 50% 0,#2b1466,#0b0720 70%);padding:calc(14px + env(safe-area-inset-top)) 12px 30px;text-align:center}
+#ng>*{max-width:520px;margin:0 auto 10px}#ng h2{color:#ffd054;font:italic 900 30px system-ui}
+.ng-g{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.ng-t{border:2px solid #b8861f;border-radius:10px;padding:5px;background:#0b0720;font-size:11px;min-height:92px}
+.ng-t canvas{width:100%;display:block}.ng-t b{display:block;font-size:30px;line-height:45px}
+.ng-t.on{border-color:#5ee7ff;box-shadow:0 0 18px #5ee7ff;background:#163a66}
+.ng-t button{width:100%;padding:6px;font-size:11px}
+#ng-btn{width:100%;background:linear-gradient(90deg,#5b2bc4,#0891b2);font-size:17px}</style>`);
+document.body.insertAdjacentHTML('beforeend',`<div id="ng"><h2>Naga Kosmik</h2><div id="ng-uang"></div>
+<div class="ng-g" id="ng-isi"></div><div class="row"><button class="go" data-n="1">1× Spin 💎5</button><button class="go" data-n="5">5× Spin 💎10</button></div>
+<div id="ng-hasil" style="min-height:40px;color:#ffd054"></div>
+<div style="font-size:11px;color:#b9c9ea">Peluang: koin ${PELUANG.koin}%, diamond ${PELUANG.dm}%, Pistol ${PELUANG.pistol}%, Rifle ${PELUANG.rifle}%, Sniper ${PELUANG.sniper}%. Skin dobel diganti 🪙${GANTI}.</div>
+<button id="ng-tutup" style="width:100%">Tutup</button></div>`);
+
+/* tombol di menu Toko */
+const tukar=[...$('menu').children].find(e=>e.textContent.startsWith('Tukar'));
+const buka=document.createElement('button');buka.id='ng-btn';buka.textContent='🐉 Spin Naga Kosmik';
+tukar.before(buka);
+const ikut=()=>buka.classList.toggle('off',tukar.classList.contains('off'));
+new MutationObserver(ikut).observe(tukar,{attributes:true});ikut();
+
+/* ===== ISI SPIN ===== */
+const ISI=['koin','dm',...SKIN];
+function isi(){$('ng-isi').replaceChildren(...ISI.map(id=>{const d=document.createElement('div');d.className='ng-t';d.dataset.id=id;
+ if(id=='koin')d.innerHTML='<b>🪙</b>50 koin';
+ else if(id=='dm')d.innerHTML='<b>💎</b>1 diamond';
+ else{d.innerHTML=`<canvas width="200" height="120"></canvas>${GUNS[id].n}`;
+  if(N.own.includes(id)){const b=document.createElement('button');b.textContent=N.pakai[id]?'✔ Dipakai':'Pakai';b.onclick=()=>pakai(id);d.append(b)}}
+ return d}))}
+const uang=()=>{const u=baca('bidik');$('ng-uang').textContent=`🪙 ${u.g||0}   💎 ${u.d||0}`};
+
+/* ===== GAMBAR SENJATA + NAGA BERGERAK ===== */
+const foto={};
+function kartu(t){
+ $('ng-isi').querySelectorAll('canvas').forEach(k=>{const id=k.parentNode.dataset.id,g=k.getContext('2d');
+  if(!foto[id]){foto[id]=new Image();foto[id].src=IMG[id]}
+  g.clearRect(0,0,200,120);
+  const naga=depan=>{for(let i=26;i>=0;i--){const a=i*.42-t/220;if((Math.cos(a)>0)!=depan)continue;
+    const x=178-i*6,y=62+Math.sin(a)*27;
+    g.fillStyle=i?(i%2?'#14c8d4':'#0e8fa3'):'#5ff5ff';g.shadowColor='#22e6f2';g.shadowBlur=9;
+    g.beginPath();g.arc(x,y,i?7-i*.2:10,0,7);g.fill();g.shadowBlur=0;
+    if(i&&i%4==0){g.fillStyle='#ffb53d';g.beginPath();g.moveTo(x-4,y-5);g.lineTo(x,y-13);g.lineTo(x+3,y-4);g.fill()}
+    if(!i){g.fillStyle='#ffe066';g.fillRect(x+1,y-4,3,3);
+     for(let j=1;j<4;j++){g.fillStyle=['#fff','#ffd23f','#ff5a3c'][j-1];g.beginPath();g.arc(x+8+j*5,y+Math.sin(t/60+j)*2,2+j,0,7);g.fill()}}}};
+  naga(false);
+  g.save();g.translate(100,60+Math.sin(t/350)*4);g.rotate(Math.sin(t/500)*.07);g.shadowColor='#a66bff';g.shadowBlur=14;
+  if(foto[id].complete)g.drawImage(foto[id],-90,-45,180,90);g.restore();
+  naga(true)})}
+
+/* ===== SKIN 3D DI DALAM GAME ===== */
+const badan=new THREE.MeshStandardMaterial({color:0x14c8d4,emissive:0x0a6a75,metalness:.6,roughness:.3}),
+ ungu=new THREE.MeshStandardMaterial({color:0x4b2a9e,emissive:0x1c0a4a,metalness:.8,roughness:.25}),
+ emas=mat(0xffb53d,1,.25),bola=new THREE.SphereGeometry(.016,10,8),duri=new THREE.ConeGeometry(.007,.028,6);
+const naga3={};
+function pasang3(id){const M=MODELS[id];
+ M.g.children.forEach(p=>{if(p!==M.hands&&p!==naga3[id])p.traverse(o=>{if(!o.isMesh)return;o.userData.m=o.userData.m||o.material;
+  if([steel,dark,tan,wood].includes(o.userData.m))o.material=ungu})});
+ if(!naga3[id]){const n=naga3[id]=new THREE.Group();
+  for(let i=0;i<32;i++){const s=add(n,bola,badan);s.scale.setScalar(.45+i/40);if(i%3==0)add(s,duri,emas,0,.022,0)}
+  const kepala=n.children[31];kepala.scale.setScalar(1.7);add(kepala,bola,badan,0,-.004,-.016).scale.set(.7,.55,1.2);
+  for(const x of[-.009,.009])add(kepala,new THREE.SphereGeometry(.0035,8,8),red,x,.008,-.012)}
+ M.g.add(naga3[id])}
+function lepas3(id){const M=MODELS[id];M.g.remove(naga3[id]);
+ M.g.traverse(o=>{if(o.isMesh&&o.material===ungu)o.material=o.userData.m})}
+function pakai(id){N.pakai[id]=!N.pakai[id];N.pakai[id]?(pasang3(id),pick(id)):lepas3(id);tulis('bidiknaga',N);isi()}
+SKIN.forEach(id=>{if(N.pakai[id])pasang3(id)});
+/* pilih skin lain di Gudang = naga dilepas */
+$('armory')?.addEventListener('click',e=>{if(!e.target.closest('.kartu'))return;
+ const id=Object.keys(GUNS)[[...$('armory').children].indexOf(e.target.closest('.sj'))];
+ if(N.pakai[id]){delete N.pakai[id];lepas3(id);tulis('bidiknaga',N)}},true);
+
+/* ===== SPIN ===== */
+let sibuk=false,berubah=false;
+const acak=()=>{let r=Math.random()*100;for(const k in PELUANG)if((r-=PELUANG[k])<0)return k;return'koin'};
+const tunggu=ms=>new Promise(r=>setTimeout(r,ms));
+async function spin(n){if(sibuk)return;const u=baca('bidik');
+ if((u.d||0)<HARGA[n])return $('ng-hasil').textContent='Diamond belum cukup.';
+ sibuk=berubah=true;u.d-=HARGA[n];
+ /* hasil disimpan dulu supaya tidak hilang kalau halaman ditutup */
+ const hasil=Array.from({length:n},()=>{const k=acak();
+  if(k=='koin'){u.g=(u.g||0)+50;return[k,'🪙 50 koin']}
+  if(k=='dm'){u.d+=1;return[k,'💎 1 diamond']}
+  if(N.own.includes(k)){u.g=(u.g||0)+GANTI;return[k,`${GUNS[k].n} dobel, jadi 🪙${GANTI}`]}
+  N.own.push(k);return[k,`🐉 Skin ${GUNS[k].n} baru!`]});
+ tulis('bidik',u);tulis('bidiknaga',N);$('ng-hasil').innerHTML='';
+ let pos=0;
+ for(const[k,teks]of hasil){const kotak=[...$('ng-isi').children],langkah=(n>1?5:15)+(ISI.indexOf(k)-pos+5)%5;
+  for(let i=0;i<=langkah;i++){kotak.forEach((e,j)=>e.classList.toggle('on',j==(pos+i)%5));beep(500+i*20,.04);await tunggu(50+160*(i/langkah)**3)}
+  pos=ISI.indexOf(k);$('ng-hasil').insertAdjacentHTML('beforeend',`<div>${teks}</div>`);beep(1100,.2);await tunggu(350)}
+ isi();uang();sibuk=false}
+$('ng').querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>spin(+b.dataset.n));
+let hidup=false;
+buka.onclick=()=>{audio();isi();uang();$('ng-hasil').textContent='';$('ng').style.display='block';hidup=true};
+$('ng-tutup').onclick=()=>{if(sibuk)return;hidup=false;$('ng').style.display='none';if(berubah)location.reload()};
+
+/* ===== ANIMASI ===== */
+function gerak(t){requestAnimationFrame(gerak);
+ if(hidup)kartu(t);
+ const n=naga3[gun],M=MODELS[gun];if(!on||!n||!N.pakai[gun])return;
+ n.visible=zoom<=1;
+ n.children.forEach((s,i)=>{const a=i*.45-t/220,r=.058;s.position.set(Math.cos(a)*r,.015+Math.sin(a)*r,.12-i/31*(M.muzzle[1]+.1))});
+ M.g.position.y+=Math.sin(t/180)*.0015}
+requestAnimationFrame(gerak);
+})();
 </script>
 </body></html>
