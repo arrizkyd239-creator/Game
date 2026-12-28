@@ -1235,4 +1235,66 @@ info.style.cssText='position:fixed;top:80px;left:12px;z-index:50;color:#0f0;poin
 document.body.append(info);
 setInterval(()=>info.textContent=on?(arah>0?'▲ MAJU':'▼ MUNDUR'):'',200);
 })();
-</script></body></html>
+</script>
+<script>
+/* BOM DIAM: WebXR untuk solo dan mabar */
+(()=>{
+let sesi=null,pose=null,view=null;
+const foto=document.createElement('canvas');
+
+/* kode lama yang membaca video, diarahkan ke kamera AR */
+const lebar=Object.getOwnPropertyDescriptor(HTMLVideoElement.prototype,'videoWidth').get,
+ tinggi=Object.getOwnPropertyDescriptor(HTMLVideoElement.prototype,'videoHeight').get;
+Object.defineProperty(v,'videoWidth',{get:()=>sesi?foto.width:lebar.call(v)});
+Object.defineProperty(v,'videoHeight',{get:()=>sesi?foto.height:tinggi.call(v)});
+const gambar=CanvasRenderingContext2D.prototype.drawImage;
+CanvasRenderingContext2D.prototype.drawImage=function(s,...a){return gambar.call(this,sesi&&s===v?foto:s,...a)};
+
+const loopAsli=loop;loop=()=>{sesi?requestAnimationFrame(loop):loopAsli()};
+const lihatAsli=look;
+look=()=>{const f=lihatAsli();if(!pose)return f;
+ const p=pose.transform.position,q=pose.transform.orientation;
+ walk.set(0,0,0);pos.set(p.x,p.y,p.z);Cam.position.copy(pos);Cam.quaternion.set(q.x,q.y,q.z,q.w);
+ Cam.projectionMatrix.fromArray(view.projectionMatrix);
+ Cam.projectionMatrixInverse.copy(Cam.projectionMatrix).invert();
+ Cam.updateMatrixWorld();return view.projectionMatrix[5]*innerHeight/2};
+const selesai=finish;finish=w=>{selesai(w);sesi?.end()};
+
+async function masuk(){
+ if(sesi)return true;
+ try{
+  const s=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['dom-overlay','camera-access'],domOverlay:{root:document.body}});
+  const gl=foto.getContext('webgl',{xrCompatible:true});await gl.makeXRCompatible();
+  s.updateRenderState({baseLayer:new XRWebGLLayer(s,gl)});
+  const ruang=await s.requestReferenceSpace('local'),ikat=new XRWebGLBinding(s,gl),pr=gl.createProgram();
+  for(const[jenis,isi]of[[gl.VERTEX_SHADER,'attribute vec2 p;varying vec2 u;void main(){u=p*.5+.5;gl_Position=vec4(p,0,1);}'],
+   [gl.FRAGMENT_SHADER,'precision mediump float;uniform sampler2D t;varying vec2 u;void main(){gl_FragColor=texture2D(t,u);}']]){
+   const sh=gl.createShader(jenis);gl.shaderSource(sh,isi);gl.compileShader(sh);gl.attachShader(pr,sh)}
+  gl.linkProgram(pr);gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  const at=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(at);gl.vertexAttribPointer(at,2,gl.FLOAT,false,0,0);
+  v.srcObject?.getTracks().forEach(t=>t.stop());v.srcObject=null;cam=async()=>{};
+  v.style.display='none';$('aim').style.display='none';
+  document.body.style.background=document.documentElement.style.background='transparent';
+  sesi=s;
+  s.addEventListener('end',()=>{sesi=pose=null;if(on)location.reload()});
+  let lalu=0;
+  const frame=(t,fr)=>{s.requestAnimationFrame(frame);
+   const p=fr.getViewerPose(ruang);if(!p)return;pose=p;view=p.views[0];
+   const k=view.camera;
+   if(k&&t-lalu>150){lalu=t;const w=480,h=Math.round(480*k.height/k.width);
+    if(foto.width!=w||foto.height!=h){foto.width=w;foto.height=h}
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);
+    gl.bindTexture(gl.TEXTURE_2D,ikat.getCameraImage(k));gl.drawArrays(gl.TRIANGLES,0,3)}
+   const r=window.requestAnimationFrame;window.requestAnimationFrame=()=>0;
+   try{loopAsli()}finally{window.requestAnimationFrame=r}};
+  s.requestAnimationFrame(frame);
+  return true;
+ }catch(e){alert('AR gagal: '+e.message);return false}
+}
+
+const tombol=(teks,aksi)=>{const b=document.createElement('button');b.className='go';b.textContent=teks;b.onclick=aksi;return b};
+$('menu').querySelector('.mode').closest('.panel').append(tombol('💣 SOLO AR',async()=>{if(await masuk())solo()}));
+$('list').before(tombol('💣 AKTIFKAN AR',masuk));
+})();
+   </script></body></html>
