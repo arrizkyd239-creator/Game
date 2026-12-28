@@ -1263,7 +1263,7 @@ const selesai=finish;finish=w=>{selesai(w);sesi?.end()};
 async function masuk(){
  if(sesi)return true;
  try{
-  const s=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['dom-overlay','camera-access'],domOverlay:{root:document.body}});
+  const s=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['dom-overlay'],optionalFeatures:['camera-access'],
   const gl=foto.getContext('webgl',{xrCompatible:true});await gl.makeXRCompatible();
   s.updateRenderState({baseLayer:new XRWebGLLayer(s,gl)});
   const ruang=await s.requestReferenceSpace('local'),ikat=new XRWebGLBinding(s,gl),pr=gl.createProgram();
