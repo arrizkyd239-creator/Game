@@ -783,16 +783,45 @@ function kena(from,to,n){const a=P[from],b=P[to];if(!on||!a||!b||b.hp<=0||from==
 const kirim=(to,n)=>isHost?kena(me,to,n):hc.send({t:'bom',to,n});
 const buka=openLobby;openLobby=code=>{tutup();if(isHost)RM.child('q').on('child_added',s=>{const{from,j}=s.val(),m=JSON.parse(j);if(m.t=='bom')kena(from,m.to,m.n)});return buka(code)};
 function lempar(){if(!on||paused||!sisa||P[me].hp<=0)return;sisa--;tombol();
- const g=new THREE.Group();add(g,new THREE.SphereGeometry(.09,20,16),mat(0x3d5226,.5,.5)).scale.y=1.25;add(g,new THREE.CylinderGeometry(.035,.035,.07,12),steel,0,.13,0);add(g,new THREE.SphereGeometry(.02,8,8),red,0,.18,0);
- const maju=heading(),kanan=V([-maju.z,0,maju.x]);
- g.position.copy(pos).addScaledVector(maju,.8).addScaledVector(kanan,.35);g.position.y-=.5;World.add(g);
- const v=maju.multiplyScalar(6).addScaledVector(kanan,-.5);v.y=4;
- granat.push({g,v,umur:0});beep(420,.12);say('BOM DILEMPAR!',700)}
+ /* titik lantai tepat di tengah bidikan */
+ const d=V([0,0,-1]).applyQuaternion(Cam.quaternion);
+ let maju=V([d.x,0,d.z]);
+ if(maju.lengthSq()<.01){maju=V([0,1,0]).applyQuaternion(Cam.quaternion);if(d.y>0)maju.negate();maju.y=0}
+ maju.normalize();
+ /* bidik ke lantai = jatuh di situ; bidik lurus/atas = 4 m di depan */
+ const jarak=d.y<-.15?Math.min(8,(TANAH-pos.y)/d.y*Math.hypot(d.x,d.z)):4;
+ const tuju=pos.clone().addScaledVector(maju,jarak);tuju.y=TANAH;
+ const g=new THREE.Group(),m=new THREE.Group(),tanda=new THREE.Group();g.add(m,tanda);
+ add(m,new THREE.SphereGeometry(.09,20,16),mat(0x3d5226,.5,.5)).scale.y=1.25;
+ add(m,new THREE.CylinderGeometry(.035,.035,.07,12),steel,0,.13,0);
+ add(m,new THREE.SphereGeometry(.02,8,8),red,0,.18,0);
+ /* bayangan dan cincin menempel di lantai */
+ const datarkan=(geo,warna,op)=>{const o=add(tanda,geo,new THREE.MeshBasicMaterial({color:warna,transparent:true,opacity:op,side:THREE.DoubleSide,depthWrite:false}));o.rotation.x=-Math.PI/2;return o};
+ datarkan(new THREE.CircleGeometry(.2,32),0x000000,.55);
+ const cincin=datarkan(new THREE.RingGeometry(.28,.34,40),0xff3b30,.9);
+ datarkan(new THREE.RingGeometry(RADIUS-.05,RADIUS,64),0xff9d2e,.35);
+ tanda.position.copy(tuju);tanda.visible=false;
+ const awal=pos.clone().addScaledVector(maju,.3);awal.y-=.4;m.position.copy(awal);
+ World.add(g);granat.push({g,m,tanda,cincin,awal,tuju,umur:0,bip:0});
+ beep(420,.12);say('BOM DIPASANG!',700)}
 $('bom').onpointerdown=e=>{e.preventDefault();lempar()};
 const tick=droneTick;droneTick=(t,dt,f)=>{tick(t,dt,f);if(!on)return;const s=dt/1000;
- for(const b of[...granat]){const p=b.g.position;b.umur+=dt;b.v.y-=9.8*s;p.addScaledVector(b.v,s);b.g.rotation.x+=s*9;
-  if(p.y<TANAH){p.y=TANAH;b.v.y*=-.3;b.v.x*=.6;b.v.z*=.6}
-  if(b.umur>1700||drones.some(d=>!d.die&&d.g.position.distanceTo(p)<.6)){World.remove(b.g);granat.splice(granat.indexOf(b),1);ledak(p.clone())}}
+ for(const b of[...granat]){b.umur+=dt;
+  const n=Math.min(1,b.umur/600),p=b.m.position,sisaWaktu=6000-b.umur;
+  p.lerpVectors(b.awal,b.tuju,n);p.y+=Math.sin(n*Math.PI)*.8+n*.11;
+  b.m.rotation.x=n<1?n*12:0;
+  if(n<1)continue;
+  b.tanda.visible=true;b.cincin.scale.setScalar(1+.25*Math.sin(b.umur/(sisaWaktu<2000?40:130)));
+  if(b.umur>b.bip){b.bip=b.umur+(sisaWaktu<2000?200:700);beep(1300,.05)}
+  /* hitung mundur di layar, atau panah kalau membelakangi */
+  const q=p.clone().applyMatrix4(Cam.matrixWorldInverse),W=innerWidth,H=innerHeight;
+  const x=W/2+q.x/-q.z*f,y=H/2-q.y/-q.z*f;
+  if(q.z<-.2&&x>0&&x<W&&y>0&&y<H){c.fillStyle='#ffd54a';c.font='bold 16px system-ui';c.textAlign='center';
+   c.fillText('💣 '+Math.ceil(sisaWaktu/1000),x,y-24)}
+  else{const a=Math.atan2(-q.y,q.x),r=Math.min(W,H)*.4;arrow(W/2+Math.cos(a)*r,H/2+Math.sin(a)*r,a-Math.PI/2)}
+  /* meledak saat waktu habis atau drone lewat di atasnya */
+  if(sisaWaktu<=0||drones.some(o=>!o.die&&Math.hypot(o.g.position.x-b.tuju.x,o.g.position.z-b.tuju.z)<1.5)){
+   World.remove(b.g);granat.splice(granat.indexOf(b),1);ledak(b.tuju.clone())}}
  lampu.intensity*=.9;
  for(let i=fx3.length;i--;){const e=fx3[i];e.umur+=dt;const n=e.umur/e.life;
   if(n>=1){World.remove(e.o);e.o.material.dispose();if(e.o.isMesh)e.o.geometry.dispose();fx3.splice(i,1);continue}
