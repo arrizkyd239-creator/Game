@@ -914,7 +914,7 @@ async function spin(n){if(sibuk)return;const u=baca('bidik');
   if(k=='koin'){u.g=(u.g||0)+50;return[k,'🪙 50 koin']}
   if(k=='dm'){u.d+=1;return[k,'💎 1 diamond']}
   if(N.own.includes(k)){u.g=(u.g||0)+GANTI;return[k,`${GUNS[k].n} dobel, jadi 🪙${GANTI}`]}
-  N.own.push(k);return[k,`🐉 Skin ${GUNS[k].n} baru!`]});
+  N.own.push(k);N.pakai[k]=true;pasang3(k);return[k,`🐉 Skin ${GUNS[k].n} baru, langsung dipakai!`]});
  tulis('bidik',u);tulis('bidiknaga',N);$('ng-hasil').innerHTML='';
  let pos=0;
  for(const[k,teks]of hasil){const kotak=[...$('ng-isi').children],langkah=(n>1?5:15)+(ISI.indexOf(k)-pos+5)%5;
