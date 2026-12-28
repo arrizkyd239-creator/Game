@@ -1294,7 +1294,7 @@ async function masuk(){
 }
 
 const tombol=(teks,aksi)=>{const b=document.createElement('button');b.className='go';b.textContent=teks;b.onclick=aksi;return b};
-$('menu').querySelector('.mode').closest('.panel').append(tombol('💣 SOLO AR',async()=>{if(await masuk())solo()}));
+$('menu').querySelector('.mode').closest('.panel').append(tombol('💣 AR BOM DIAM',async()=>{if(await masuk())solo()}));
 $('list').before(tombol('💣 AKTIFKAN AR',masuk));
 })();
    </script></body></html>
