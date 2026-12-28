@@ -803,32 +803,6 @@ window.__bom=1;
 })();
 </script>
 <script>
-/* BIDIK AR angka damage */
-(()=>{
-const angka=(teks,x,y,warna,ukuran)=>{const e=document.createElement('b');e.textContent=teks;
- e.style.cssText=`position:fixed;left:${x+Math.random()*50-25}px;top:${y}px;z-index:4;pointer-events:none;color:${warna};font:italic 900 ${ukuran}px system-ui;text-shadow:0 2px 4px #000`;
- document.body.append(e);
- e.animate([{transform:'translate(-50%,0) scale(1.6)',opacity:1},{transform:'translate(-50%,-25px) scale(1)',opacity:1,offset:.4},{transform:'translate(-50%,-70px)',opacity:0}],900).onfinish=()=>e.remove()};
-let lama={},kenaku=0,waktu=0;
-const tick=droneTick;droneTick=(t,dt,f)=>{tick(t,dt,f);
- const X=innerWidth/2,Y=innerHeight/2;
- if(hits!=kenaku){kenaku=hits;waktu=t}
- /* drone */
- for(const d of drones){const n=Math.round((d.hpL??60)-d.hp);d.hpL=d.hp;
-  if(n>0)angka(n,d.on?d.x:X,d.on?d.y:Y-60,'#ffd54a',28)}
- /* pemain */
- for(const id in P){const n=(lama[id]??P[id].hp)-P[id].hp;lama[id]=P[id].hp;
-  if(n<=0)continue;
-  if(id==me)angka('-'+n,X,Y+90,'#ff3b30',38);
-  else if(t-waktu<1500&&!(teams&&P[id].team==P[me].team))angka(n,X,Y-60,'#fff',30)}};
-const mulai=begin;begin=m=>{lama={};kenaku=hits;waktu=0;return mulai(m)};
-})();
-</script>
-<script>
-window.addEventListener('error',e=>{const d=document.createElement('div');d.textContent='ERROR: '+e.message+' (baris '+e.lineno+')';
-d.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99;background:#c00;color:#fff;padding:8px;font:12px monospace';document.body.append(d)});
-</script>
-<script>
 /* BIDIK AR: menu, room, bom, tangan FPS */
 (()=>{
 document.head.insertAdjacentHTML('beforeend',`<style>
