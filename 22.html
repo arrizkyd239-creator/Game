@@ -857,7 +857,7 @@ const ISI=['koin','dm',...SKIN];
 function isi(){$('ng-isi').replaceChildren(...ISI.map(id=>{const d=document.createElement('div');d.className='ng-t';d.dataset.id=id;
  if(id=='koin')d.innerHTML='<b>🪙</b>50 koin';
  else if(id=='dm')d.innerHTML='<b>💎</b>1 diamond';
- else{d.innerHTML=`<canvas width="200" height="120"></canvas>${GUNS[id].n}`;
+ else{d.innerHTML=`<canvas data-g="${id}" width="200" height="120"></canvas>${GUNS[id].n}`;
   if(N.own.includes(id)){const b=document.createElement('button');b.textContent=N.pakai[id]?'✔ Dipakai':'Pakai';b.onclick=()=>pakai(id);d.append(b)}}
  return d}))}
 const uang=()=>{const u=baca('bidik');$('ng-uang').textContent=`🪙 ${u.g||0}   💎 ${u.d||0}`};
@@ -865,7 +865,7 @@ const uang=()=>{const u=baca('bidik');$('ng-uang').textContent=`🪙 ${u.g||0}  
 /* ===== GAMBAR SENJATA + NAGA BERGERAK ===== */
 const foto={};
 function kartu(t){
- $('ng-isi').querySelectorAll('canvas').forEach(k=>{const id=k.parentNode.dataset.id,g=k.getContext('2d');
+ document.querySelectorAll('canvas[data-g]').forEach(k=>{const id=k.dataset.g,g=k.getContext('2d');
   if(!foto[id]){foto[id]=new Image();foto[id].src=IMG[id]}
   g.clearRect(0,0,200,120);
   const naga=depan=>{for(let i=26;i>=0;i--){const a=i*.42-t/220;if((Math.cos(a)>0)!=depan)continue;
@@ -895,12 +895,26 @@ function pasang3(id){const M=MODELS[id];
  M.g.add(naga3[id])}
 function lepas3(id){const M=MODELS[id];M.g.remove(naga3[id]);
  M.g.traverse(o=>{if(o.isMesh&&o.material===ungu)o.material=o.userData.m})}
-function pakai(id){N.pakai[id]=!N.pakai[id];N.pakai[id]?(pasang3(id),pick(id)):lepas3(id);tulis('bidiknaga',N);isi()}
+function pakai(id){N.pakai[id]=!N.pakai[id];N.pakai[id]?(pasang3(id),pick(id)):lepas3(id);tulis('bidiknaga',N);isi();hias()}
 SKIN.forEach(id=>{if(N.pakai[id])pasang3(id)});
 /* pilih skin lain di Gudang = naga dilepas */
-$('armory')?.addEventListener('click',e=>{if(!e.target.closest('.kartu'))return;
+$('armory')?.addEventListener('click',e=>{const c=e.target.closest('.kartu');if(!c||c.classList.contains('ng-kartu')||/🪙|💎/.test(c.textContent))return;
  const id=Object.keys(GUNS)[[...$('armory').children].indexOf(e.target.closest('.sj'))];
  if(N.pakai[id]){delete N.pakai[id];lepas3(id);tulis('bidiknaga',N)}},true);
+
+/* ===== SKIN MASUK KE GUDANG ===== */
+function hias(){const G=$('armory');if(!G)return;
+ [...G.children].forEach((sj,i)=>{const id=Object.keys(GUNS)[i];if(!N.own.includes(id))return;
+  const g=sj.querySelector('.geser');let b=g.querySelector('.ng-kartu');
+  if(!b){b=document.createElement('button');b.className='kartu ng-kartu';b.style.setProperty('--c','#22e6f2');
+   b.innerHTML=`<canvas data-g="${id}" width="200" height="120" style="width:100%"></canvas><div>Naga Kosmik</div><small></small>`;
+   b.onclick=()=>{N.pakai[id]=true;pasang3(id);pick(id);tulis('bidiknaga',N);hias()};g.prepend(b)}
+  const on3=!!N.pakai[id];b.classList.toggle('pakai',on3);b.querySelector('small').textContent=on3?'✔ Dipakai':'Pakai';
+  g.querySelectorAll('.kartu:not(.ng-kartu)').forEach(k=>{const t=k.querySelector('small');
+   if(on3&&t.textContent=='✔ Dipakai'){k.dataset.lama=1;k.classList.remove('pakai');t.textContent='Pakai'}
+   else if(!on3&&k.dataset.lama){delete k.dataset.lama;k.classList.add('pakai');t.textContent='✔ Dipakai'}})})}
+if($('armory'))new MutationObserver(hias).observe($('armory'),{childList:true});
+hias();
 
 /* ===== SPIN ===== */
 let sibuk=false,berubah=false;
@@ -920,7 +934,7 @@ async function spin(n){if(sibuk)return;const u=baca('bidik');
  for(const[k,teks]of hasil){const kotak=[...$('ng-isi').children],langkah=(n>1?5:15)+(ISI.indexOf(k)-pos+5)%5;
   for(let i=0;i<=langkah;i++){kotak.forEach((e,j)=>e.classList.toggle('on',j==(pos+i)%5));beep(500+i*20,.04);await tunggu(50+160*(i/langkah)**3)}
   pos=ISI.indexOf(k);$('ng-hasil').insertAdjacentHTML('beforeend',`<div>${teks}</div>`);beep(1100,.2);await tunggu(350)}
- isi();uang();sibuk=false}
+ isi();uang();hias();sibuk=false}
 $('ng').querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>spin(+b.dataset.n));
 let hidup=false;
 buka.onclick=()=>{audio();isi();uang();$('ng-hasil').textContent='';$('ng').style.display='block';hidup=true};
@@ -928,7 +942,7 @@ $('ng-tutup').onclick=()=>{if(sibuk)return;hidup=false;$('ng').style.display='no
 
 /* ===== ANIMASI ===== */
 function gerak(t){requestAnimationFrame(gerak);
- if(hidup)kartu(t);
+ if(!on)kartu(t);
  const n=naga3[gun],M=MODELS[gun];if(!on||!n||!N.pakai[gun])return;
  n.visible=zoom<=1;
  n.children.forEach((s,i)=>{const a=i*.45-t/220,r=.058;s.position.set(Math.cos(a)*r,.015+Math.sin(a)*r,.12-i/31*(M.muzzle[1]+.1))});
