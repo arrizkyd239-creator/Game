@@ -1193,4 +1193,9 @@ const mulaiLama=begin;begin=m=>{document.body.classList.add('main');const r=mula
 const selesaiLama=finish;finish=w=>{if(!on)return;selesaiLama(w);document.body.classList.remove('main')};
 })();
 </script>
-</body></html>
+<script>
+const cek=document.createElement('b');
+cek.style.cssText='position:fixed;top:60px;left:12px;z-index:50;color:#0f0;pointer-events:none';
+document.body.append(cek);
+setInterval(()=>cek.textContent=gyro?'GYRO OK '+Math.round(ori.a)+' / '+Math.round(ori.b):'GYRO MATI',200);
+</script></body></html>
