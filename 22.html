@@ -923,27 +923,7 @@ function damageBom(p){
   if(id){kirim(id,Math.round(80*(1-j/5)));hits++;say('KENA BOM!')}}}
 function kena(from,to,n){const a=P[from],b=P[to];if(!on||!a||!b||b.hp<=0||(from!=to&&teams&&a.team==b.team))return;
  b.hp=Math.max(0,b.hp-Math.max(0,Math.min(80,n|0)));if(to=='me')hurt();
- if(!b.hp){if(from!=to)a.k++;setTimeout(()=>{b.hp=100;sync()},3000)}sync();check()}
-const kirim=(to,n)=>isHost?kena(me,to,n):hc.send({t:'bom',to,n});
-const buka=openLobby;openLobby=code=>{tutup();if(isHost)RM.child('q').on('child_added',s=>{const{from,j}=s.val(),m=JSON.parse(j);if(m.t=='bom')kena(from,m.to,m.n)});return buka(code)};
-function lempar(){if(!on||paused||!sisa||P[me].hp<=0)return;sisa--;tombol();
- const g=new THREE.Group();add(g,new THREE.SphereGeometry(.09,20,16),mat(0x3d5226,.5,.5)).scale.y=1.25;add(g,new THREE.CylinderGeometry(.035,.035,.07,12),steel,0,.13,0);add(g,new THREE.SphereGeometry(.02,8,8),red,0,.18,0);
- const arah=V([0,0,-1]).applyQuaternion(Cam.quaternion);g.position.copy(pos).addScaledVector(arah,.5).y-=.15;World.add(g);
- const v=arah.multiplyScalar(5);v.y+=1.8;granat.push({g,v,umur:0});beep(420,.12);say('BOM DILEMPAR!',700)}
-$('bom').onpointerdown=e=>{e.preventDefault();lempar()};
-const tick=droneTick;droneTick=(t,dt,f)=>{tick(t,dt,f);if(!on)return;const s=dt/1000;
- for(const b of[...granat]){const p=b.g.position;b.umur+=dt;b.v.y-=9.8*s;p.addScaledVector(b.v,s);b.g.rotation.x+=s*9;
-  if(p.y<TANAH){p.y=TANAH;b.v.y*=-.3;b.v.x*=.6;b.v.z*=.6}
-  if(b.umur>1700||drones.some(d=>!d.die&&d.g.position.distanceTo(p)<1.2)){World.remove(b.g);granat.splice(granat.indexOf(b),1);ledak(p.clone())}}
- lampu.intensity*=.9;
- for(let i=fx3.length;i--;){const e=fx3[i];e.umur+=dt;const n=e.umur/e.life;
-  if(n>=1){World.remove(e.o);e.o.material.dispose();if(e.o.isMesh)e.o.geometry.dispose();fx3.splice(i,1);continue}
-  e.v.y+=e.g*s;e.v.multiplyScalar(.97);e.o.position.addScaledVector(e.v,s);e.o.scale.setScalar(e.s0+(e.s1-e.s0)*Math.sqrt(n));e.o.material.opacity=e.op*(1-n)}
- if(mode=='solo'&&P.me.hp<=0)finish()};
-const mulai=begin;begin=m=>{sisa=2;granat.forEach(b=>World.remove(b.g));fx3.forEach(e=>World.remove(e.o));granat=[];fx3=[];lampu.intensity=0;tombol();return mulai(m)};
-window.__bom=1;tombol();
-})();
-</script>
+                         </script>
 <script>
 /* angka damage */
 (()=>{
