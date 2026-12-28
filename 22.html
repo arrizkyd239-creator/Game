@@ -898,12 +898,12 @@ function lepas3(id){const M=MODELS[id];M.g.remove(naga3[id]);
 function pakai(id){N.pakai[id]=!N.pakai[id];N.pakai[id]?(pasang3(id),pick(id)):lepas3(id);tulis('bidiknaga',N);isi();hias()}
 SKIN.forEach(id=>{if(N.pakai[id])pasang3(id)});
 /* pilih skin lain di Gudang = naga dilepas */
-$('armory')?.addEventListener('click',e=>{const c=e.target.closest('.kartu');if(!c||c.classList.contains('ng-kartu')||/🪙|💎/.test(c.textContent))return;
- const id=Object.keys(GUNS)[[...$('armory').children].indexOf(e.target.closest('.sj'))];
+$('gdg')?.addEventListener('click',e=>{const c=e.target.closest('.kartu');if(!c||c.classList.contains('ng-kartu')||/🪙|💎/.test(c.textContent))return;
+ const id=Object.keys(GUNS)[[...$('gdg').children].indexOf(e.target.closest('.sj'))];
  if(N.pakai[id]){delete N.pakai[id];lepas3(id);tulis('bidiknaga',N)}},true);
 
 /* ===== SKIN MASUK KE GUDANG ===== */
-function hias(){const G=$('armory');if(!G)return;
+function hias(){const G=$('gdg');if(!G)return;
  [...G.children].forEach((sj,i)=>{const id=Object.keys(GUNS)[i];if(!N.own.includes(id))return;
   const g=sj.querySelector('.geser');let b=g.querySelector('.ng-kartu');
   if(!b){b=document.createElement('button');b.className='kartu ng-kartu';b.style.setProperty('--c','#22e6f2');
@@ -913,7 +913,7 @@ function hias(){const G=$('armory');if(!G)return;
   g.querySelectorAll('.kartu:not(.ng-kartu)').forEach(k=>{const t=k.querySelector('small');
    if(on3&&t.textContent=='✔ Dipakai'){k.dataset.lama=1;k.classList.remove('pakai');t.textContent='Pakai'}
    else if(!on3&&k.dataset.lama){delete k.dataset.lama;k.classList.add('pakai');t.textContent='✔ Dipakai'}})})}
-if($('armory'))new MutationObserver(hias).observe($('armory'),{childList:true});
+if($('gdg'))new MutationObserver(hias).observe($('gdg'),{childList:true});
 hias();
 
 /* ===== SPIN ===== */
