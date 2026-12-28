@@ -786,7 +786,7 @@ const buka=openLobby;openLobby=code=>{tutup();if(isHost)RM.child('q').on('child_
 function lempar(){if(!on||paused||!sisa||P[me].hp<=0)return;sisa--;tombol();
  const g=new THREE.Group();add(g,new THREE.SphereGeometry(.09,20,16),mat(0x3d5226,.5,.5)).scale.y=1.25;add(g,new THREE.CylinderGeometry(.035,.035,.07,12),steel,0,.13,0);add(g,new THREE.SphereGeometry(.02,8,8),red,0,.18,0);
  const arah=V([0,0,-1]).applyQuaternion(Cam.quaternion);g.position.copy(pos).addScaledVector(arah,.5).y-=.15;World.add(g);
- const v=arah.multiplyScalar(7);v.y+=2.5;granat.push({g,v,umur:0});beep(420,.12);say('BOM DILEMPAR!',700)}
+ const v=arah.multiplyScalar(5);v.y+=1.8;granat.push({g,v,umur:0});beep(420,.12);say('BOM DILEMPAR!',700)}
 $('bom').onpointerdown=e=>{e.preventDefault();lempar()};
 const tick=droneTick;droneTick=(t,dt,f)=>{tick(t,dt,f);if(!on)return;const s=dt/1000;
  for(const b of[...granat]){const p=b.g.position;b.umur+=dt;b.v.y-=9.8*s;p.addScaledVector(b.v,s);b.g.rotation.x+=s*9;
@@ -798,6 +798,8 @@ const tick=droneTick;droneTick=(t,dt,f)=>{tick(t,dt,f);if(!on)return;const s=dt/
   e.v.y+=e.g*s;e.v.multiplyScalar(.97);e.o.position.addScaledVector(e.v,s);e.o.scale.setScalar(e.s0+(e.s1-e.s0)*Math.sqrt(n));e.o.material.opacity=e.op*(1-n)}
  if(mode=='solo'&&P.me.hp<=0)finish()};
 const mulai=begin;begin=m=>{sisa=2;granat.forEach(b=>World.remove(b.g));fx3.forEach(e=>World.remove(e.o));granat=[];fx3=[];lampu.intensity=0;tombol();return mulai(m)};
+ tombol();return mulai(m)};
+window.__bom=1;
 })();
 </script>
 <script>
